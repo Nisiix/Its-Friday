@@ -7,9 +7,9 @@ Destinatario: sviluppatore incaricato e responsabile tecnico. La piattaforma è 
 1. Accedere all'account destinato alla piattaforma con MFA e verificare Workers Free. Non occorre attivare R2 o un piano a pagamento.
 2. Dalla radice eseguire `npx wrangler login` e `npx wrangler whoami`; verificare l'account prima di creare risorse.
 3. Eseguire una volta `npx wrangler d1 create its-friday-staging` e `npx wrangler d1 create its-friday-production`.
-4. Copiare gli UUID restituiti nei rispettivi `env.staging.d1_databases` e `env.production.d1_databases` di `wrangler.jsonc`. Il binding resta `DB`. Non usare lo stesso database nei due ambienti.
+4. Copiare gli UUID restituiti nei rispettivi `env.staging.d1_databases` e `env.production.d1_databases` di `wrangler.jsonc`. Il binding resta `DB`. Non usare lo stesso database nei due ambienti. Stato attuale: il D1 di staging è creato e collegato (`3d3c1896-…`); manca quello di produzione. `check:config` rifiuta un UUID condiviso fra ambienti, compreso il locale.
 5. Individuare il sottodominio Workers dell'account e impostare le origini HTTPS esatte dei due Worker in `APP_ORIGIN`. Non includere percorsi o hash. Il dominio personalizzato è facoltativo.
-6. Generare due chiavi crittografiche distinte di almeno 32 byte e custodirle nel gestore segreti; caricarle con `npx wrangler secret put PREVIEW_SIGNING_KEY --env staging` e il corrispondente comando per produzione. Il valore si inserisce al prompt, senza argomenti o log pubblici.
+6. Il workflow **Rilascio Cloudflare** genera e carica `PREVIEW_SIGNING_KEY` se il Worker non l'ha ancora (staging configurato così il 4 dicembre 2026). In alternativa, generare due chiavi crittografiche distinte di almeno 32 byte e custodirle nel gestore segreti; caricarle con `npx wrangler secret put PREVIEW_SIGNING_KEY --env staging` e il corrispondente comando per produzione. Il valore si inserisce al prompt, senza argomenti o log pubblici.
 7. Elencare e applicare le migrazioni prima a staging: `npx wrangler d1 migrations list DB --remote --env staging`, poi `npx wrangler d1 migrations apply DB --remote --env staging`.
 
 Gli ID e i nomi non sono credenziali. Il token API Cloudflare e le chiavi di firma lo sono. Un dry-run non crea l'ambiente remoto e non misura la quota CPU Free.

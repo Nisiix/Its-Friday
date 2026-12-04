@@ -1,4 +1,5 @@
 import { DomainError, localDate, normalizeSearch, reviewAverage, validateCutoff, validateMealDate, validatePriceCents, validateReview } from '../../../packages/contracts/src/index.ts';
+import type { OrderMode } from '../../../packages/contracts/src/index.ts';
 import type { GroupState, GroupView, Member, Order, OrderDetail, Poll, Profile, Turn, VenueSnapshot } from '../../../packages/contracts/src/models.ts';
 export const id = () => crypto.randomUUID();
 export const iso = (now: number) => new Date(now).toISOString();
@@ -8,7 +9,9 @@ export function member(s: GroupState, uid: string): Member { return s.members.fi
 export function admin(s: GroupState, uid: string): Member { const m = member(s, uid); if (m.role !== 'admin') fail('FORBIDDEN', 403); return m; }
 export function creator(s: GroupState, uid: string) { member(s, uid); if (s.group.creatorId !== uid) fail('FORBIDDEN', 403); }
 export function current(s: GroupState): Turn | undefined { return s.turns.find(t => t.id === s.group.currentTurnId); }
-export function eligible(s: GroupState, mode = s.group.rotationMode): string[] { return mode === 'user' ? s.members.filter(m => m.active).map(m => m.id).sort() : s.subgroups.filter(g => g.active && s.members.some(m => m.active && m.subgroupId === g.id)).map(g => g.id).sort(); }
+// 'admin' order mode: only the active creator ever gets the turn, so they alone choose the venue.
+export function eligible(s: GroupState, mode = s.group.rotationMode): string[] { return s.group.orderMode === 'admin' ? s.members.filter(m => m.active && m.id === s.group.creatorId).map(m => m.id) : rotationEligible(s, mode); }
+function rotationEligible(s: GroupState, mode: string): string[] { return mode === 'user' ? s.members.filter(m => m.active).map(m => m.id).sort() : s.subgroups.filter(g => g.active && s.members.some(m => m.active && m.subgroupId === g.id)).map(g => g.id).sort(); }
 const label = (s: GroupState, mode: string, uid: string) => (mode === 'user' ? s.members.find(m => m.id === uid)?.name : s.subgroups.find(g => g.id === uid)?.name) ?? uid;
 export function canPropose(s: GroupState, uid: string): boolean { const m = member(s, uid), t = current(s); return !!t && (t.mode === 'user' ? t.assigneeId === uid : t.assigneeId === m.subgroupId); }
 function openNext(s: GroupState, now: number): void {
@@ -16,7 +19,7 @@ function openNext(s: GroupState, now: number): void {
   for (let attempt = 0; attempt < 2; attempt++) {
     if (!round || position >= round.sequence.length) {
       const available = eligible(s); if (!available.length) { delete s.group.currentTurnId; return; }
-      round = { id: id(), index: (s.rounds.at(-1)?.index ?? 0) + 1, mode: s.group.rotationMode, sequence: [...s.group.sequence.filter(x => available.includes(x)), ...available.filter(x => !s.group.sequence.includes(x))], startedAt: iso(now) }; s.rounds.push(round); position = 0;
+      round = { id: id(), index: (s.rounds.at(-1)?.index ?? 0) + 1, mode: s.group.orderMode === 'admin' ? 'user' : s.group.rotationMode, sequence: [...s.group.sequence.filter(x => available.includes(x)), ...available.filter(x => !s.group.sequence.includes(x))], startedAt: iso(now) }; s.rounds.push(round); position = 0;
     }
     const available = eligible(s, round.mode);
     while (position < round.sequence.length && !available.includes(round.sequence[position])) position++;
@@ -60,8 +63,9 @@ export function advance(s: GroupState, now: number): void {
   t = current(s); const o = s.orders.find(o => o.id === t?.activeOrderId);
   if (t && ((o && now >= Date.parse(o.cutoffAt)) || (t.status === 'waiting' && !eligible(s, t.mode).includes(t.assigneeId)))) { t.status = 'completed'; t.endedAt = o?.cutoffAt ?? iso(now); t.revision++; openNext(s, now); }
 }
-export function createState(profile: Profile, name: string, allowTurnPass: boolean, now: number): GroupState {
-  return { group: { id: id(), name: text(name), creatorId: profile.id, revision: 0, rotationMode: 'user', sequence: [profile.id], allowTurnPass, started: false, createdAt: iso(now) }, members: [{ id: profile.id, name: profile.name, role: 'admin', subgroupId: null, active: true }], subgroups: [], invites: [], rounds: [], turns: [], venues: [], orders: [], mealRequests: [], reviews: [], polls: [], pollVotes: [] };
+export function orderMode(value: unknown): OrderMode { if (value !== undefined && value !== 'random' && value !== 'admin') fail('INVALID_INPUT'); return (value ?? 'random') as OrderMode; }
+export function createState(profile: Profile, name: string, allowTurnPass: boolean, now: number, mode: OrderMode = 'random'): GroupState {
+  return { group: { id: id(), name: text(name), creatorId: profile.id, revision: 0, orderMode: mode, rotationMode: 'user', sequence: [profile.id], allowTurnPass, started: false, createdAt: iso(now) }, members: [{ id: profile.id, name: profile.name, role: 'admin', subgroupId: null, active: true }], subgroups: [], invites: [], rounds: [], turns: [], venues: [], orders: [], mealRequests: [], reviews: [], polls: [], pollVotes: [] };
 }
 export function command(s: GroupState, uid: string, action: string, p: Record<string, unknown>, now: number): unknown {
   const m = member(s, uid); advance(s, now); const t = current(s);
@@ -69,10 +73,12 @@ export function command(s: GroupState, uid: string, action: string, p: Record<st
     case 'configure': {
       admin(s, uid); if (p.name !== undefined) s.group.name = text(p.name);
       if (p.allowTurnPass !== undefined) { creator(s, uid); if (typeof p.allowTurnPass !== 'boolean') fail('INVALID_INPUT'); s.group.allowTurnPass = p.allowTurnPass; }
+      if (p.orderMode !== undefined) { creator(s, uid); s.group.orderMode = orderMode(p.orderMode); }
       if (p.rotationMode !== undefined) { if (!['user', 'subgroup'].includes(String(p.rotationMode))) fail('INVALID_INPUT'); s.group.rotationMode = p.rotationMode as 'user' | 'subgroup'; }
-      if (p.sequence !== undefined) { const a = eligible(s), list = p.sequence; if (!Array.isArray(list) || list.length !== a.length || new Set(list).size !== list.length || list.some(x => !a.includes(x))) fail('INVALID_SEQUENCE'); s.group.sequence = list; }
-      else if (p.rotationMode !== undefined) s.group.sequence = eligible(s);
-      if (p.start === true) { if (!eligible(s).length) fail('NO_ELIGIBLE'); s.group.started = true; if (!t) openNext(s, now); }
+      if (p.sequence !== undefined) { const a = rotationEligible(s, s.group.rotationMode), list = p.sequence; if (!Array.isArray(list) || list.length !== a.length || new Set(list).size !== list.length || list.some(x => !a.includes(x))) fail('INVALID_SEQUENCE'); s.group.sequence = list; }
+      else if (p.rotationMode !== undefined) s.group.sequence = rotationEligible(s, s.group.rotationMode);
+      if (p.start === true) { if (!eligible(s).length) fail('NO_ELIGIBLE'); s.group.started = true; }
+      if (s.group.started) advance(s, now);
       return { effectiveRound: (s.rounds.at(-1)?.index ?? 0) + (t ? 1 : 0) };
     }
     case 'subgroup': {

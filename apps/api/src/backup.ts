@@ -1,6 +1,6 @@
 import type {GroupState,Profile,VenueSnapshot} from '../../../packages/contracts/src/models.ts';
 import {validateMealDate,validatePriceCents,validateReview} from '../../../packages/contracts/src/index.ts';
-import {createState,fail,id,text,validateVenue} from './domain.ts';
+import {createState,orderMode,fail,id,text,validateVenue} from './domain.ts';
 
 export const BACKUP_MAX_BYTES=1_000_000;
 const keys=['members','subgroups','rounds','turns','venues','orders','mealRequests','reviews','polls'] as const;
@@ -41,7 +41,7 @@ export function importBackup(raw:unknown,profile:Profile,name:string,now:number)
   const optional=(key:Key,value:unknown)=>value===undefined?undefined:ref(key,value);
   const mode=(v:unknown)=>choice(v,['user','subgroup']);
   const sequence=(v:unknown,m:'user'|'subgroup')=>{if(!Array.isArray(v)||v.length>2000||new Set(v).size!==v.length)fail('INVALID_BACKUP');return v.map(x=>ref(m==='user'?'members':'subgroups',x));};
-  const s=createState(profile,name,boolean(g.allowTurnPass),now);
+  const s=createState(profile,name,boolean(g.allowTurnPass),now,orderMode(g.orderMode));
   s.group.rotationMode=mode(g.rotationMode);s.group.sequence=sequence(g.sequence,s.group.rotationMode);
   s.subgroups=rows.subgroups.map(r=>({id:ref('subgroups',r.id),name:text(r.name),active:boolean(r.active)}));
   // Imported names are historical attribution, never credentials or automatic membership.

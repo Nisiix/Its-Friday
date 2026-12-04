@@ -46,6 +46,12 @@ jobs:
       - name: Migrazioni compatibili
         run: npx wrangler d1 migrations apply DB --remote --env "$TARGET_ENV"
       - run: npx wrangler deploy --env "$TARGET_ENV"
+      - name: Chiave di firma (solo se assente)
+        # The key is generated in the runner and piped to Wrangler: it never appears in logs or in the repository.
+        run: |
+          if ! npx wrangler secret list --env "$TARGET_ENV" | grep -q PREVIEW_SIGNING_KEY; then
+            openssl rand -base64 32 | npx wrangler secret put PREVIEW_SIGNING_KEY --env "$TARGET_ENV"
+          fi
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

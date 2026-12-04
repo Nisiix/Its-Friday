@@ -36,8 +36,8 @@
       "workers_dev": true,
       "vars": {
         "APP_ENV": "staging",
-        "APP_ORIGIN": "https://CONFIGURE_STAGING.workers.dev",
-        "GOOGLE_CLIENT_ID": "CONFIGURE_STAGING_GOOGLE_CLIENT_ID",
+        "APP_ORIGIN": "https://its-friday-staging.nisiix.workers.dev",
+        "GOOGLE_CLIENT_ID": "129303850878-jt5k1c1fe2aukdd8hahp7123hajo81dr.apps.googleusercontent.com",
         "SHEETS_SYNC_ENABLED": "false",
         "WORKSPACE_DESTINATIONS": "[]",
         "PRIVACY_CONTROLLER": "",

@@ -13,7 +13,7 @@ Non aggiungere servizi a pagamento o nuovi provider per chiudere questi punti se
 La revisione visiva ha controllato le impostazioni desktop e il modulo della proposta. I test verificano navigazione/profilo, dashboard a 320 px nelle dieci combinazioni lingua/tema e flussi touch a 320×740, 390×844, 844×390 e 768×1024, compresi ordine, ricevuta, gruppo, profilo, guida e dialogo a tre locali.
 
 - Marchio, font locali, arancione, superfici, pannelli, campi e pulsanti seguono lo stesso sistema. Le azioni principali sono riconoscibili e gli errori non dipendono soltanto dal colore.
-- Il menu è a sinistra sul desktop e scorre orizzontalmente sul mobile. Il profilo è l'ultima voce a destra. Il selettore del gruppo compare soltanto in Impostazioni → Workspace → Città.
+- Il menu è a sinistra sul desktop e scorre orizzontalmente sul mobile. Il profilo è l’ultima voce a destra; dopo l’accesso il tema si sceglie in Impostazioni. Il selettore del gruppo compare soltanto in Impostazioni → Città.
 - **Città** è una denominazione richiesta dal committente per il gruppo, mentre **Comune** identifica il locale. Il testo sotto il selettore chiarisce la differenza; non si devono collegare i due valori automaticamente.
 - La scelta parte da un locale. Aggiunta/rimozione delle alternative attiva o disattiva il sondaggio automaticamente; il quarto locale è impedito nella UI e nell'API. Le schede hanno chiavi stabili: rimuovere la prima non sposta il contenuto della seconda in un componente con stato precedente.
 - L'anteprima mostra indirizzo, consegna nel giorno selezionato e ultima lettura. Il fallimento della fonte lascia un'indicazione esplicita per l'inserimento manuale.

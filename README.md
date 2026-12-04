@@ -13,7 +13,7 @@ La piattaforma è implementata e verificata localmente; non è ancora distribuit
 - D1 condiviso per ambiente e separazione logica dei gruppi. Sheets è un riepilogo opzionale: un errore Google non annulla un ordine confermato in D1.
 - Avatar Google verificato oppure predefinito, senza upload o storage immagini. Interfaccia in cinque lingue, temi chiaro/scuro e layout mobile.
 - PWA installabile, pagina offline senza cache dei dati personali e progetto Android TWA per Play Store. La compilazione Android richiede ancora identità, SDK e firma effettivi.
-- Selettore del gruppo in **Impostazioni → Workspace → Città**, menu a sinistra e profilo come ultima voce a destra.
+- Selettore del gruppo in **Impostazioni → Città**, menu a sinistra e profilo come ultima voce a destra.
 - Dataset ISTAT versionato; anteprima Just Eat con inserimento manuale quando la fonte non è disponibile.
 - Tutorial di 45 secondi in dieci varianti lingua/tema, generato dalla build effettiva; controlli e workflow di rilascio Cloudflare.
 

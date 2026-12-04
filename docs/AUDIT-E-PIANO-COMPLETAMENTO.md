@@ -128,6 +128,8 @@ Il backup applicativo ha un limite esplicito di 1 MB/2.000 record. Non è cifrat
 4. Minimizzare le ricevute tecniche mantenendo l'idempotenza e cancellare i dati secondo la politica approvata, inclusi backup e copie del riepilogo. Provare il caso di cancellazione con outbox pendente.
 5. Per backup oltre il limite MVP, progettare un export/import a parti con manifest, checksum, anteprima e completamento atomico. Non aumentare semplicemente il limite HTTP senza misurare memoria/CPU e limiti D1.
 
+**Stato al 4 dicembre 2026 (punti 1 e 2, parziale):** la vista del gruppo, il dettaglio ordine e lo storico leggono una porzione del D1 (turno/round/sondaggio/ordine correnti più gli ordini richiesti) invece dell'aggregato completo; l'aggregato completo resta per le scritture e quando c'è una scadenza da applicare. La vista non contiene più lo storico (`currentOrder` e `progress` al posto di `orders`); lo storico è paginato dal server con cursore sul criterio di ordinamento, stabile all'arrivo di nuovi ordini. Il Cron usa l'indice `turn_current`. Restano: filtro/ordinamento dello storico calcolati su righe leggere di tutti gli ordini del gruppo, `/venues`, `/me/reviews`, sondaggi storici e backup ancora sull'aggregato completo; misure su staging.
+
 **Accettazione:** payload e lavoro per richiesta limitati dalla pagina/stato corrente; nessun dato perso durante concorrenza, ripristino o pulizia; quote e tempi misurati sul volume concordato.
 
 ### D — Manutenzione e consegna, P2

@@ -58,8 +58,9 @@ test('a poll closes on the open page and creates only its winning restaurant',as
   await expect(page.locator('.turn-card h1')).toHaveText('Secondo');
   await expect(page.getByRole('button',{name:'Vota',exact:true})).toHaveCount(0);
   const result=await (await request.get(`http://127.0.0.1:8787/v1/groups/${gid}`,{headers})).json();
-  expect(result.orders).toHaveLength(1);
-  expect(result.orders[0].venue.name).toBe('Secondo');
+  expect(result.currentOrder.venue.name).toBe('Secondo');
+  const history=await (await request.get(`http://127.0.0.1:8787/v1/groups/${gid}/orders`,{headers})).json();
+  expect(history.items.map((o:{venue:{name:string}})=>o.venue.name)).toEqual(['Secondo']);
 });
 
 test('downloaded backup imports into a separate paused group and leaves the source unchanged',async({page,request})=>{

@@ -27,13 +27,22 @@ export class Repository {
     const s = createState(profile,name,allow,await this.now()); s.group.id=gid;
     await this.db.batch([this.db.prepare('INSERT INTO groups(id,revision,body) VALUES(?,0,?)').bind(gid,json(s.group)), this.db.prepare('INSERT INTO members(id,group_id,body) VALUES(?,?,?)').bind(profile.id,gid,json(s.members[0])),this.db.prepare('INSERT INTO command_receipts(group_id,actor_id,action,key,hash,result,created_at) VALUES(?,?,?,?,?,?,?)').bind(gid,profile.id,'create',key,hash,json({groupId:gid}),s.group.createdAt)]); return s;
   }
-  async load(gid: string, uid?: string): Promise<GroupState> {
-    if (uid) { const m=await this.db.prepare('SELECT id FROM members WHERE group_id=? AND id=? AND active=1').bind(gid,uid).first(); if (!m) fail('NOT_FOUND',404); }
-    const aggregate=ENTITY_KEYS.map(k=>`'${k}',json((SELECT json_group_array(json(body)) FROM ${tables[k]} WHERE group_id=g.id))`).join(',');
-    const row=await this.db.prepare(`SELECT g.body,g.revision,json_object(${aggregate}) AS entities FROM groups g WHERE g.id=?`).bind(gid).first<{body:string;revision:number;entities:string}>();if(!row)fail('NOT_FOUND',404);
+  // orderIds undefined: full aggregate (writes). Otherwise a read slice: current turn/round/poll/order plus the listed orders, enough for view(), orderDetail() and an advance() that changes nothing.
+  async load(gid: string, uid?: string, orderIds?: string[]): Promise<GroupState> {
+    if (uid) { const m=await this.db.prepare('SELECT id FROM members WHERE group_id=?1 AND id=?2 AND active=1').bind(gid,uid).first(); if (!m) fail('NOT_FOUND',404); }
+    const turn="(SELECT body FROM turns WHERE group_id=g.id AND id=json_extract(g.body,'$.currentTurnId'))",poll=`json_extract(${turn},'$.pollId')`,ids=`(SELECT value FROM json_each(?2) UNION SELECT json_extract(${turn},'$.activeOrderId'))`;
+    const last=(t:string)=>`(SELECT id FROM ${t} WHERE group_id=g.id ORDER BY json_extract(body,'$.index') DESC LIMIT 1)`;
+    const slice:Record<EntityKey,string>={members:'1',subgroups:'1',invites:'0',venues:'0',rounds:`id IN(json_extract(${turn},'$.roundId'),${last('rounds')})`,turns:`id IN(json_extract(g.body,'$.currentTurnId'),${last('turns')})`,orders:`id IN ${ids}`,mealRequests:`order_id IN ${ids}`,reviews:`order_id IN ${ids}`,polls:`id=${poll}`,pollVotes:`json_extract(body,'$.pollId')=${poll}`};
+    const aggregate=ENTITY_KEYS.map(k=>`'${k}',json((SELECT json_group_array(json(body)) FROM ${tables[k]} WHERE group_id=g.id AND ${orderIds?slice[k]:'1'}))`).join(',');
+    const row=await this.db.prepare(`SELECT g.body,g.revision,json_object(${aggregate}) AS entities FROM groups g WHERE g.id=?1`).bind(...(orderIds?[gid,json(orderIds)]:[gid])).first<{body:string;revision:number;entities:string}>();if(!row)fail('NOT_FOUND',404);
     const state={group:{...JSON.parse(row!.body),revision:row!.revision},...JSON.parse(row!.entities)} as GroupState;
     for (const k of ['rounds','turns','orders','polls'] as const) state[k].sort((a,b)=>('index' in a && 'index' in b ? Number(a.index)-Number(b.index) : String('createdAt' in a?a.createdAt:'id' in a?a.id:'').localeCompare(String('createdAt' in b?b.createdAt:'id' in b?b.id:''))));
     return state;
+  }
+  /** Read path: a slice when nothing is due, otherwise the full refresh first. */
+  async current(gid:string,uid:string,orderIds:string[]=[]):Promise<GroupState>{
+    const s=await this.load(gid,uid,orderIds),probe=structuredClone(s);member(s,uid);advance(probe,await this.now());
+    if(json(probe)!==json(s)){await this.refreshed(gid,uid);return this.load(gid,uid,orderIds);}return s;
   }
   async importGroup(s:GroupState,uid:string,key:string,payload:unknown):Promise<Group>{
     const gid=await digest(`${uid}:import:${key}`),hash=await digest(canonical(payload));s.group.id=gid;

@@ -1,0 +1,58 @@
+{
+  "name": "its-friday",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --test tests/unit/*.test.ts",
+    "dev": "node scripts/dev.mjs",
+    "setup:local": "node scripts/setup-local.mjs",
+    "dev:web": "vite --config apps/web/vite.config.ts",
+    "dev:api": "wrangler dev --port 8787",
+    "typecheck": "vue-tsc --noEmit -p apps/web/tsconfig.json && tsc --noEmit -p apps/api/tsconfig.json",
+    "test:integration": "node --test tests/integration/*.test.ts",
+    "test:runtime": "node scripts/check-runtime.mjs",
+    "test:e2e": "playwright test",
+    "build": "node scripts/build.mjs",
+    "comuni:sync": "node scripts/comuni-sync.mjs",
+    "tutorial:build": "node tutorial/build.mjs",
+    "check:release": "node scripts/check-release.mjs",
+    "check:config": "node scripts/check-config.mjs",
+    "build:all": "node scripts/build-all.mjs",
+    "build:web": "node scripts/build.mjs",
+    "build:android": "node scripts/android.mjs",
+    "check:android": "node scripts/android.mjs --check",
+    "icons:build": "node scripts/render-icons.mjs",
+    "test:pwa": "playwright test --config playwright.pwa.config.ts",
+    "test:media": "playwright test --config playwright.media.config.ts"
+  },
+  "dependencies": {
+    "jose": "6.2.19",
+    "linkedom": "0.18.15",
+    "vue": "3.5.47",
+    "vue-router": "5.6.1"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261202.1",
+    "@ffmpeg-installer/ffmpeg": "1.1.0",
+    "@ffprobe-installer/ffprobe": "2.1.2",
+    "@fontsource/bricolage-grotesque": "5.3.0",
+    "@fontsource/dm-sans": "5.3.0",
+    "@playwright/test": "1.65.2",
+    "@types/node": "26.6.11",
+    "@vitejs/plugin-vue": "6.1.1",
+    "hyperframes": "0.10.11",
+    "read-excel-file": "9.3.20",
+    "typescript": "6.0.3",
+    "vite": "8.4.1",
+    "vue-tsc": "3.3.14",
+    "wrangler": "4.171.0"
+  }
+}

@@ -1,0 +1,20 @@
+import{test}from'node:test';import assert from'node:assert/strict';
+import{database}from'./sqlite.ts';import{Repository}from'../../apps/api/src/repository.ts';
+import{createState,command,current}from'../../apps/api/src/domain.ts';
+import{exportBackup,importBackup}from'../../apps/api/src/backup.ts';
+const now=Date.parse('2026-12-04T10:00:00Z');
+test('import is atomic, retry creates one group, old identities gain no access',async()=>{
+ const {db,raw}=database(),repo=new Repository(db,String(now));
+ const p=await repo.profile({sub:'new-owner',name:'Nuovo',email:'new@example.it',emailVerified:true,authoritativeEmail:true});
+ const source=createState({...p,id:'previous-user'},'Sorgente',false,now);command(source,'previous-user','configure',{start:true},now);
+ command(source,'previous-user','order',{turnId:current(source)!.id,venue:{name:'Pizza',municipalityCode:'058091',municipalityName:'Roma',delivery:[]},mealDate:'2026-12-04',cutoffAt:'2026-12-04T12:00:00Z'},now);
+ const backup=exportBackup(source,now),payload={backup,name:'Copia'};
+ const imported=await repo.importGroup(importBackup(backup,p,'Copia',now),p.id,'import-key',payload);
+ const retry=await repo.importGroup(importBackup(backup,p,'Copia',now),p.id,'import-key',payload);
+ assert.equal(imported.id,retry.id);assert.equal(raw.prepare('SELECT count(*) n FROM groups').get()!.n,1);
+ const result=await repo.load(imported.id,p.id);assert.equal(result.orders.length,1);assert.equal(result.group.started,false);
+ await assert.rejects(()=>repo.load(imported.id,'previous-user'),{message:'NOT_FOUND'});
+ const broken=importBackup(backup,p,'Broken',now);broken.mealRequests.push({id:'invalid',orderId:'missing-order',authorId:p.id,authorName:p.name,itemsText:'X',priceCents:100,state:'valid',sentAt:new Date(now).toISOString()});
+ await assert.rejects(()=>repo.importGroup(broken,p.id,'broken-key',{different:true}));
+ assert.equal(raw.prepare('SELECT count(*) n FROM groups').get()!.n,1,'failed import leaves no partial group');
+});

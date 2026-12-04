@@ -1,0 +1,16 @@
+import { createApp } from 'vue';
+import { createRouter,createWebHashHistory } from 'vue-router';
+import App from './App.vue';import {registerServiceWorker} from './pwa.ts';registerServiceWorker();
+import PublicView from './views/PublicView.vue';import DeleteAccountView from './views/DeleteAccountView.vue';
+import Dashboard from './views/Dashboard.vue';
+import OrderView from './views/OrderView.vue';
+import GroupView from './views/GroupView.vue';
+import SettingsView from './views/SettingsView.vue';
+import GuideView from './views/GuideView.vue';
+import { token,activeId } from './state.ts';
+import '@fontsource/dm-sans/400.css';import '@fontsource/dm-sans/600.css';import '@fontsource/bricolage-grotesque/700.css';
+import './style.css';
+const router=createRouter({history:createWebHashHistory(),routes:[{path:'/',component:PublicView},{path:'/accedi',component:PublicView},{path:'/privacy',component:PublicView},{path:'/elimina-account',component:DeleteAccountView},{path:'/app',component:Dashboard},{path:'/app/miei-ordini',component:Dashboard},{path:'/app/gruppo',component:GroupView},{path:'/app/impostazioni',component:SettingsView},{path:'/app/guida',component:GuideView},{path:'/gruppi/:g/ordini/:o',component:OrderView},{path:'/invito/:token',component:GroupView},{path:'/:pathMatch(.*)*',redirect:'/'}]});
+router.beforeEach(to=>{if(!['/','/accedi','/privacy','/elimina-account'].includes(to.path)&&!token.value)return {path:'/accedi',query:{next:to.fullPath}};if(to.params.g)activeId.value=String(to.params.g);});
+window.addEventListener('friday-auth-expired',()=>{if(!['/','/accedi','/privacy','/elimina-account'].includes(router.currentRoute.value.path))router.replace({path:'/accedi',query:{next:router.currentRoute.value.fullPath}});});
+createApp(App).use(router).mount('#app');

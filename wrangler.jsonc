@@ -1,0 +1,89 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "its-friday-local",
+  "main": "apps/api/src/index.ts",
+  "compatibility_date": "2026-12-04",
+  "assets": {
+    "directory": "./apps/web/dist",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/v1",
+      "/v1/*"
+    ],
+    "not_found_handling": "single-page-application"
+  },
+  "vars": {
+    "APP_ENV": "local",
+    "APP_ORIGIN": "http://localhost:5173",
+    "GOOGLE_CLIENT_ID": "CONFIGURE_GOOGLE_CLIENT_ID",
+    "SHEETS_SYNC_ENABLED": "false",
+    "WORKSPACE_DESTINATIONS": "[]",
+    "PRIVACY_CONTROLLER": "",
+    "PRIVACY_CONTACT": "",
+    "PRIVACY_POLICY": ""
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "its-friday-local",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "apps/api/migrations"
+    }
+  ],
+  "env": {
+    "staging": {
+      "name": "its-friday-staging",
+      "workers_dev": true,
+      "vars": {
+        "APP_ENV": "staging",
+        "APP_ORIGIN": "https://CONFIGURE_STAGING.workers.dev",
+        "GOOGLE_CLIENT_ID": "CONFIGURE_STAGING_GOOGLE_CLIENT_ID",
+        "SHEETS_SYNC_ENABLED": "false",
+        "WORKSPACE_DESTINATIONS": "[]",
+        "PRIVACY_CONTROLLER": "",
+        "PRIVACY_CONTACT": "",
+        "PRIVACY_POLICY": ""
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "its-friday-staging",
+          "database_id": "00000000-0000-0000-0000-000000000001",
+          "migrations_dir": "apps/api/migrations"
+        }
+      ],
+      "triggers": {
+        "crons": [
+          "*/5 * * * *"
+        ]
+      }
+    },
+    "production": {
+      "name": "its-friday-production",
+      "workers_dev": true,
+      "vars": {
+        "APP_ENV": "production",
+        "APP_ORIGIN": "https://CONFIGURE_PRODUCTION.workers.dev",
+        "GOOGLE_CLIENT_ID": "CONFIGURE_PRODUCTION_GOOGLE_CLIENT_ID",
+        "SHEETS_SYNC_ENABLED": "false",
+        "WORKSPACE_DESTINATIONS": "[]",
+        "PRIVACY_CONTROLLER": "",
+        "PRIVACY_CONTACT": "",
+        "PRIVACY_POLICY": ""
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "its-friday-production",
+          "database_id": "00000000-0000-0000-0000-000000000002",
+          "migrations_dir": "apps/api/migrations"
+        }
+      ],
+      "triggers": {
+        "crons": [
+          "* * * * *"
+        ]
+      }
+    }
+  }
+}

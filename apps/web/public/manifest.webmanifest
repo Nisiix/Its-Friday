@@ -1,0 +1,20 @@
+{
+  "id": "/",
+  "name": "It's Friday",
+  "short_name": "It's Friday",
+  "description": "A turno scegliete il locale, raccogliete i pranzi e ritrovate le vostre recensioni.",
+  "lang": "it",
+  "start_url": "/#/app",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#FDFDFB",
+  "theme_color": "#FF8000",
+  "prefer_related_applications": false,
+  "icons": [
+    {"src":"/icons/icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+    {"src":"/icons/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"},
+    {"src":"/icons/icon-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+  ],
+  "shortcuts": [{"name":"It's Friday","url":"/#/app"}]
+}

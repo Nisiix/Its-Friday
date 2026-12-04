@@ -1,0 +1,16 @@
+import{test}from'node:test';import assert from'node:assert/strict';import{database}from'./sqlite.ts';import{createHandler}from'../../apps/api/src/http.ts';
+const identity={sub:'sub',name:'A',email:'a@example.it',emailVerified:true,authoritativeEmail:true,hd:'example.it'};
+test('HTTP isolates foreign group IDs, rejects oversized bodies and returns stable invite on identical retry',async()=>{const {db}=database(),env={DB:db,APP_ENV:'local',APP_ORIGIN:'http://local.test',GOOGLE_CLIENT_ID:'test',PREVIEW_SIGNING_KEY:'test-secret',ASSETS:{fetch:async()=>new Response('asset')}} as any;
+const handle=createHandler(async r=>r.headers.get('Authorization')==='Bearer b'?{...identity,sub:'b',email:'b@example.it'}:identity,()=>String(Date.parse('2026-12-04T10:00:00Z')));
+const send=async(path:string,method='GET',data?:unknown,auth='a',key='test-key')=>handle(new Request(`http://local.test/v1${path}`,{method,headers:{Authorization:`Bearer ${auth}`,'Idempotency-Key':key,...(data?{'Content-Type':'application/json'}:{})},...(data?{body:JSON.stringify(data)}:{})}),env,{waitUntil:()=>{}});
+const made=await send('/groups','POST',{name:'Test'}),g=await made.json() as any;assert.equal(made.status,201);assert.equal((await send(`/groups/${g.id}`,'GET',undefined,'b')).status,404);
+const first=await (await send(`/groups/${g.id}/invites`,'POST',{email:'b@example.it'})).json() as any,second=await(await send(`/groups/${g.id}/invites`,'POST',{email:'b@example.it'})).json() as any;assert.equal(first.token,second.token);
+assert.equal((await send('/me/profile','PATCH',{preferences:['private-token']})).status,422);assert.equal((await send('/me/profile','PATCH',{preferences:['x'.repeat(65000)]})).status,413);
+assert.equal((await send('/invites/redeem','POST',{token:first.token},'b','redeem-key')).status,200);
+assert.equal((await send(`/groups/${g.id}/backup`,'GET',undefined,'b')).status,403);
+const backup=await (await send(`/groups/${g.id}/backup`)).json() as any;
+assert.equal(backup.format,'its-friday-group');assert.equal(backup.data.invites,undefined);
+assert.equal((await send('/groups/import','POST',{name:'Copia',backup},'a','import-http-key')).status,201);
+assert.equal((await send('/groups/import','POST',{name:'Invalid',backup:{version:99}},'a','invalid-import-key')).status,422);
+const unknown=await send('/nothing');assert.equal(unknown.status,404);assert.ok(unknown.headers.get('content-type')?.includes('application/json'));
+});

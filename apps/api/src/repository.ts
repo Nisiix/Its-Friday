@@ -1,0 +1,85 @@
+import { ENTITY_KEYS, type EntityKey, type Group, type GroupState, type Identity, type Profile } from '../../../packages/contracts/src/models.ts';
+import { advance, createState, fail, id, iso, member } from './domain.ts';
+
+export const SQL_NOW = "(CAST(strftime('%s','now') AS INTEGER)*1000+CAST(substr(strftime('%f','now'),4,3) AS INTEGER))";
+export const tables: Record<EntityKey, string> = { members:'members', subgroups:'subgroups', invites:'invites', rounds:'rounds', turns:'turns', venues:'venues', orders:'orders', mealRequests:'meal_requests', reviews:'reviews', polls:'polls', pollVotes:'poll_votes' };
+const json = JSON.stringify;
+export async function digest(value: string) { return [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value)))].map(n => n.toString(16).padStart(2,'0')).join(''); }
+export function canonical(value: unknown): string { if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`; if (value && typeof value === 'object') return `{${Object.entries(value).sort(([a],[b]) => a.localeCompare(b)).map(([k,v]) => `${json(k)}:${canonical(v)}`).join(',')}}`; return json(value) ?? 'null'; }
+
+export class Repository {
+  readonly db:D1Database;readonly clockSql:string;
+  constructor(db: D1Database, clockSql = SQL_NOW) {this.db=db;this.clockSql=clockSql;}
+  async now(): Promise<number> { return (await this.db.prepare(`SELECT ${this.clockSql} AS now`).first<{now:number}>())!.now; }
+  async profile(identity: Identity,initial:Partial<Pick<Profile,'locale'|'theme'>>={}): Promise<Profile> {
+    const body: Profile = { id: id(), name: identity.name, email: identity.email, locale: initial.locale??'it', theme: initial.theme??'system', preferences: [], avatarUrl: identity.picture, createdAt: iso(await this.now()) };
+    await this.db.prepare('INSERT INTO profiles(id,google_sub,email,body) VALUES(?,?,?,?) ON CONFLICT(google_sub) DO NOTHING').bind(body.id,identity.sub,identity.email,json(body)).run();
+    return JSON.parse((await this.db.prepare('SELECT body FROM profiles WHERE google_sub=?').bind(identity.sub).first<{body:string}>())!.body);
+  }
+  async updateProfile(uid: string, patch: Partial<Profile>): Promise<Profile> {
+    const row = await this.db.prepare('SELECT body FROM profiles WHERE id=?').bind(uid).first<{body:string}>(); if (!row) fail('NOT_FOUND',404);
+    await this.db.prepare('UPDATE profiles SET body=json_patch(body,?) WHERE id=?').bind(json(patch),uid).run();return JSON.parse((await this.db.prepare('SELECT body FROM profiles WHERE id=?').bind(uid).first<{body:string}>())!.body);
+  }
+  async listGroups(uid: string): Promise<Group[]> { const rows = await this.db.prepare('SELECT g.body,g.revision FROM groups g JOIN members m ON m.group_id=g.id WHERE m.id=? AND m.active=1 ORDER BY json_extract(g.body,\'$.name\')').bind(uid).all<{body:string;revision:number}>(); return rows.results.map(r => ({...JSON.parse(r.body),revision:r.revision})); }
+  async create(profile: Profile, name: string, allow: boolean, key: string): Promise<GroupState> {
+    const hash=await digest(canonical({name:name.trim(),allow})),gid = await digest(`${profile.id}:create:${key}`), existing = await this.db.prepare('SELECT id FROM groups WHERE id=?').bind(gid).first();
+    if (existing) { const state=await this.load(gid,profile.id);await this.receipt(gid,profile.id,'create',key,hash);return state; }
+    const s = createState(profile,name,allow,await this.now()); s.group.id=gid;
+    await this.db.batch([this.db.prepare('INSERT INTO groups(id,revision,body) VALUES(?,0,?)').bind(gid,json(s.group)), this.db.prepare('INSERT INTO members(id,group_id,body) VALUES(?,?,?)').bind(profile.id,gid,json(s.members[0])),this.db.prepare('INSERT INTO command_receipts(group_id,actor_id,action,key,hash,result,created_at) VALUES(?,?,?,?,?,?,?)').bind(gid,profile.id,'create',key,hash,json({groupId:gid}),s.group.createdAt)]); return s;
+  }
+  async load(gid: string, uid?: string): Promise<GroupState> {
+    if (uid) { const m=await this.db.prepare('SELECT id FROM members WHERE group_id=? AND id=? AND active=1').bind(gid,uid).first(); if (!m) fail('NOT_FOUND',404); }
+    const aggregate=ENTITY_KEYS.map(k=>`'${k}',json((SELECT json_group_array(json(body)) FROM ${tables[k]} WHERE group_id=g.id))`).join(',');
+    const row=await this.db.prepare(`SELECT g.body,g.revision,json_object(${aggregate}) AS entities FROM groups g WHERE g.id=?`).bind(gid).first<{body:string;revision:number;entities:string}>();if(!row)fail('NOT_FOUND',404);
+    const state={group:{...JSON.parse(row!.body),revision:row!.revision},...JSON.parse(row!.entities)} as GroupState;
+    for (const k of ['rounds','turns','orders','polls'] as const) state[k].sort((a,b)=>('index' in a && 'index' in b ? Number(a.index)-Number(b.index) : String('createdAt' in a?a.createdAt:'id' in a?a.id:'').localeCompare(String('createdAt' in b?b.createdAt:'id' in b?b.id:''))));
+    return state;
+  }
+  async importGroup(s:GroupState,uid:string,key:string,payload:unknown):Promise<Group>{
+    const gid=await digest(`${uid}:import:${key}`),hash=await digest(canonical(payload));s.group.id=gid;
+    const previous=await this.receipt(gid,uid,'import',key,hash);if(previous!==undefined)return (await this.load(gid,uid)).group;
+    const statements=[this.db.prepare('INSERT INTO groups(id,revision,body) VALUES(?,0,?)').bind(gid,json(s.group))];
+    for(const k of ENTITY_KEYS)if(s[k].length)statements.push(this.db.prepare(`INSERT INTO ${tables[k]}(id,group_id,body) SELECT json_extract(value,'$.id'),?,value FROM json_each(?)`).bind(gid,json(s[k])));
+    statements.push(this.db.prepare('INSERT INTO command_receipts(group_id,actor_id,action,key,hash,result,created_at) VALUES(?,?,?,?,?,?,?)').bind(gid,uid,'import',key,hash,json({groupId:gid}),s.group.createdAt));
+    statements.push(this.db.prepare('INSERT INTO audit_events(id,group_id,actor_id,action,created_at) VALUES(?,?,?,?,?)').bind(id(),gid,uid,'import',s.group.createdAt));
+    try{await this.db.batch(statements);}catch(e){const replay=await this.receipt(gid,uid,'import',key,hash);if(replay===undefined)throw e;}
+    return (await this.load(gid,uid)).group;
+  }
+  async receipt(gid:string,uid:string,action:string,key:string,hash:string): Promise<unknown|undefined> {
+    const row=await this.db.prepare('SELECT hash,result FROM command_receipts WHERE group_id=? AND actor_id=? AND action=? AND key=?').bind(gid,uid,action,key).first<{hash:string;result:string}>();
+    if (!row) return undefined; if (row.hash!==hash) fail('IDEMPOTENCY_CONFLICT',409); return JSON.parse(row.result);
+  }
+  async save(before:GroupState,after:GroupState, uid:string|undefined, action:string, key:string, hash:string, result:unknown, deadline?:string):Promise<void> {
+    const gid=before.group.id, guard=id(), rev=before.group.revision;
+    const membership=uid ? 'AND EXISTS(SELECT 1 FROM members WHERE group_id=? AND id=? AND active=1)' : '';
+    const args:unknown[]=[guard,gid,rev]; if(uid) args.push(gid,uid); args.push(deadline?Date.parse(deadline):Number.MAX_SAFE_INTEGER);
+    const statements=[this.db.prepare(`INSERT INTO mutation_guards(id,ok,accepted_at) SELECT ?,CASE WHEN EXISTS(SELECT 1 FROM groups WHERE id=? AND revision=? ${membership}) AND ${this.clockSql}<? THEN 1 ELSE 0 END,strftime('%Y-%m-%dT%H:%M:%fZ',(${this.clockSql})/1000.0,'unixepoch')`).bind(...args)];
+    after.group.revision=rev+1;
+    statements.push(this.db.prepare('UPDATE groups SET revision=?,body=? WHERE id=?').bind(rev+1,json(after.group),gid));
+    for(const k of ENTITY_KEYS){
+      const old=new Map((before[k] as Array<{id:string}>).map(v=>[v.id,json(v)])), fresh=after[k] as Array<{id:string}>;
+      const changed:Array<{body:{id:string};stamp:boolean}>=[];
+      for(const row of fresh){const body=json(row);if(old.get(row.id)!==body)changed.push({body:row,stamp:(k==='mealRequests'||k==='reviews')&&!old.has(row.id)});old.delete(row.id);}
+      if(changed.length)statements.push(this.db.prepare(`INSERT INTO ${tables[k]}(id,group_id,body) SELECT json_extract(value,'$.body.id'),?,CASE WHEN json_extract(value,'$.stamp')=1 THEN json_set(json_extract(value,'$.body'),'$.sentAt',(SELECT accepted_at FROM mutation_guards WHERE id=?)) ELSE json_extract(value,'$.body') END FROM json_each(?) WHERE 1 ORDER BY CAST(key AS INTEGER) ON CONFLICT(group_id,id) DO UPDATE SET body=excluded.body`).bind(gid,guard,json(changed)));
+      if(old.size)statements.push(this.db.prepare(`DELETE FROM ${tables[k]} WHERE group_id=? AND id IN(SELECT value FROM json_each(?))`).bind(gid,json([...old.keys()])));
+    }
+    if(uid){ const stamp=action==='meal'||action==='review'; statements.push(this.db.prepare(`INSERT INTO command_receipts(group_id,actor_id,action,key,hash,result,created_at) VALUES(?,?,?,?,?,${stamp?"json_set(?,'$.sentAt',(SELECT accepted_at FROM mutation_guards WHERE id=?))":'?'},(SELECT accepted_at FROM mutation_guards WHERE id=?))`).bind(gid,uid,action,key,hash,json(result??{}),...(stamp?[guard]:[]),guard)); }
+    statements.push(this.db.prepare('INSERT INTO sheet_outbox(group_id,revision) VALUES(?,?) ON CONFLICT(group_id) DO UPDATE SET revision=excluded.revision,due_at=0').bind(gid,rev+1));
+    statements.push(this.db.prepare('INSERT INTO audit_events(id,group_id,actor_id,action,created_at) SELECT ?,?,?,?,accepted_at FROM mutation_guards WHERE id=?').bind(id(),gid,uid??'scheduler',action,guard));
+    statements.push(this.db.prepare('DELETE FROM mutation_guards WHERE id=?').bind(guard));
+    if(statements.length>45) fail('BATCH_LIMIT',503);
+    await this.db.batch(statements);
+  }
+  async refreshed(gid:string,uid:string):Promise<GroupState>{
+    for(let i=0;i<3;i++){ const before=await this.load(gid,uid), after=structuredClone(before); advance(after,await this.now()); if(json(before)===json(after)) return before;
+      try{await this.save(before,after,uid,'advance',id(),'auto',{});return after;}catch(e){if(!String(e).includes('CHECK constraint')) throw e;}
+    }return fail('CONCURRENT_CHANGE',409);
+  }
+  async mutate(gid:string,uid:string,action:string,key:string,payload:unknown,mutate:(s:GroupState,now:number)=>unknown,deadline?:(s:GroupState)=>string|undefined):Promise<unknown>{
+    const hash=await digest(canonical(payload));
+    for(let i=0;i<3;i++){const before=await this.refreshed(gid,uid);member(before,uid);const found=await this.receipt(gid,uid,action,key,hash);if(found!==undefined)return found;
+      const after=structuredClone(before), result=mutate(after,await this.now());
+      try{await this.save(before,after,uid,action,key,hash,result,deadline?.(before));return await this.receipt(gid,uid,action,key,hash);}catch(e){if(!String(e).includes('CHECK constraint')&&!String(e).includes('UNIQUE constraint'))throw e;}
+    }return fail('CONCURRENT_CHANGE',409);
+  }
+}

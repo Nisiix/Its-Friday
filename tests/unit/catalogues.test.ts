@@ -1,0 +1,2 @@
+import{test}from'node:test';import assert from'node:assert/strict';import{catalogues}from'../../packages/contracts/src/catalogues.ts';
+test('all five catalogues have identical keys and interpolation parameters',()=>{const keys=Object.keys(catalogues.it).sort();for(const [locale,cat] of Object.entries(catalogues)){assert.deepEqual(Object.keys(cat).sort(),keys,locale);for(const key of keys){assert.ok(cat[key]?.trim(),`${locale}:${key}`);assert.deepEqual(cat[key].match(/\{\w+\}/g)?.sort()??[],catalogues.it[key].match(/\{\w+\}/g)?.sort()??[],`${locale}:${key}`);}}});

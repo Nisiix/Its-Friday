@@ -1,0 +1,22 @@
+import type { Locale, RotationMode, Theme, TurnStatus } from './index.ts';
+export interface Identity { sub: string; email: string; name: string; emailVerified: boolean; authoritativeEmail: boolean; hd?: string; picture?: string }
+export interface Profile { id: string; name: string; email: string; locale: Locale; theme: Theme; preferences: string[]; avatarUrl?: string; createdAt: string }
+export interface Member { id: string; name: string; role: 'admin' | 'member'; subgroupId: string | null; active: boolean; historical?: boolean }
+export interface Subgroup { id: string; name: string; active: boolean }
+export interface Invite { id: string; email: string; hash: string; expiresAt: string; redeemedBy?: string }
+export interface Round { id: string; index: number; mode: RotationMode; sequence: string[]; startedAt: string }
+export interface Turn { id: string; roundId: string; position: number; index: number; mode: RotationMode; assigneeId: string; assigneeName: string; status: TurnStatus; revision: number; activeOrderId?: string; pollId?: string; openedAt: string; endedAt?: string; passedBy?: string }
+export type DeliveryDay = { state: 'known' | 'closed' | 'unknown'; intervals: Array<{ from: string; to: string }> };
+export interface VenueSnapshot { name: string; menuUrl?: string; municipalityCode: string; municipalityName: string; street?: string; postalCode?: string; city?: string; delivery: DeliveryDay[]; readAt?: string; source?: string; reuseVenueId?: string }
+export interface Venue extends VenueSnapshot { id: string }
+export interface Order { id: string; turnId: string; venueId: string; venue: VenueSnapshot; authorId: string; authorName: string; assigneeName: string; mode: RotationMode; mealDate: string; cutoffAt: string; state: 'active' | 'withdrawn'; createdAt: string; withdrawnAt?: string; pollId?: string; imported?: boolean }
+export interface MealRequest { id: string; orderId: string; authorId: string; authorName: string; itemsText: string; priceCents: number; sentAt: string; state: 'valid' | 'cancelled' }
+export interface Review { id: string; orderId: string; authorId: string; authorName: string; stars: number; note: string; sentAt: string }
+export interface Poll { id: string; turnId: string; authorId: string; options: Array<{ id: string; venue: VenueSnapshot }>; eligible: string[]; subgroupId: string | null; voteCutoffAt: string; cutoffAt: string; mealDate: string; state: 'open' | 'decision' | 'resolved' | 'cancelled'; counts: number[]; orderId?: string; resolution?: string; createdAt: string }
+export interface PollVote { id: string; pollId: string; authorId: string; optionId: string }
+export interface Group { id: string; name: string; creatorId: string; revision: number; rotationMode: RotationMode; sequence: string[]; allowTurnPass: boolean; started: boolean; currentTurnId?: string; createdAt: string }
+export interface GroupState { group: Group; members: Member[]; subgroups: Subgroup[]; invites: Invite[]; rounds: Round[]; turns: Turn[]; venues: Venue[]; orders: Order[]; mealRequests: MealRequest[]; reviews: Review[]; polls: Poll[]; pollVotes: PollVote[] }
+export interface OrderDetail extends Order { reviews: Review[]; average: number | null; reviewCount: number; participantCount: number; totalCents: number; myMealRequest: MealRequest | null; myReview: Review | null; collectionOpen: boolean }
+export interface GroupView { group: Group; members: Member[]; subgroups: Subgroup[]; turn: Turn | null; nextAssignee: string | null; poll: (Omit<Poll, 'eligible'> & { myVote: string | null; canVote: boolean }) | null; orders: OrderDetail[]; canPropose: boolean; canPass: boolean; isAdmin: boolean; isCreator: boolean; serverTime: string }
+export const ENTITY_KEYS = ['members', 'subgroups', 'invites', 'rounds', 'turns', 'venues', 'orders', 'mealRequests', 'reviews', 'polls', 'pollVotes'] as const;
+export type EntityKey = typeof ENTITY_KEYS[number];

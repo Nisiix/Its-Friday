@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import {computed,ref,onMounted,watch,onUnmounted} from 'vue';import {useRoute,useRouter} from 'vue-router';import {t,date,money,decimal,language} from '../i18n.ts';import {group,activeId,profile,loadGroup,run,mutate,busy,notice,api,serverNow,drafts} from '../state.ts';import {priceToCents,localDate} from '../../../../packages/contracts/src/index.ts';
+import {computed,ref,onMounted,watch,onUnmounted} from 'vue';import {useRoute,useRouter} from 'vue-router';import {t,date,money,decimal,language} from '../i18n.ts';import {group,activeId,profile,loadGroup,run,mutate,busy,notice,api,serverNow,drafts} from '../state.ts';import {priceToCents,localDate} from '../../../../packages/contracts/src/index.ts';import type {OrderDetail} from '../../../../packages/contracts/src/models.ts';
 const tick=ref(0),clock=setInterval(()=>tick.value++,1000);onUnmounted(()=>clearInterval(clock));const isOpen=computed(()=>{tick.value;return !!order.value?.collectionOpen&&serverNow()<Date.parse(order.value.cutoffAt);});
 const route=useRoute(),router=useRouter(),items=ref(''),price=ref(''),stars=ref(4),note=ref(''),history=ref<any>(null);
-onMounted(()=>run(loadGroup));const order=computed(()=>group.value?.orders.find(o=>o.id===route.params.o));
+const order=ref<OrderDetail|null>(null);let orderRequest=0;
+async function loadOrder(){const gid=activeId.value,oid=String(route.params.o),request=++orderRequest;if(!gid)return;const next=await api<OrderDetail>(`/groups/${gid}/orders/${oid}`);if(request===orderRequest)order.value=next;}
+onMounted(()=>run(loadGroup));watch([()=>route.params.o,activeId,()=>group.value?.group.revision],()=>loadOrder().catch(()=>order.value=null),{immediate:true});
 async function send(){await run(async()=>{await mutate(`/orders/${order.value!.id}/meal-requests`,{itemsText:items.value,priceCents:priceToCents(price.value)});notice.value=t('mealSent');});}
 async function review(){await run(async()=>{await mutate(`/orders/${order.value!.id}/reviews`,{stars:stars.value,note:note.value});notice.value=t('reviewSent');});}
 async function withdraw(){if(confirm(t('withdrawConfirm',{name:order.value!.venue.name})))await run(()=>mutate(`/orders/${order.value!.id}`,undefined,'DELETE'));}

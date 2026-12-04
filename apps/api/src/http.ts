@@ -21,6 +21,19 @@ export function commandDeadline(s:GroupState,action:string,p:Record<string,unkno
   if(action==='poll')return String(p.voteCutoffAt);
   if(action==='order')return String(p.cutoffAt);
 }
+type HistoryRow={id:string;mealDate:string;name:string;municipality:string;state:string;reviews:number;mine:number};
+const HISTORY_PAGE=30;
+/** History page: light rows for filter/sort, full details only for the page. Cursor = last row's sort key, so new orders do not shift pages. */
+export async function history(repo:Repository,gid:string,uid:string,params:URLSearchParams,size=HISTORY_PAGE){
+  const mine=params.get('mine')==='1',q=normalizeSearch(params.get('q')??''),sort=({most:'most',mostReviews:'most',fewest:'fewest',fewestReviews:'fewest'} as Record<string,string>)[params.get('sort')??'']??'recent';
+  const sign=sort==='most'?-1:sort==='fewest'?1:0,cmp=(a:{reviews:number;mealDate:string;id:string},b:typeof a)=>sign*(a.reviews-b.reviews)||b.mealDate.localeCompare(a.mealDate)||b.id.localeCompare(a.id);
+  let after:{reviews:number;mealDate:string;id:string}|undefined;const raw=params.get('cursor');
+  if(raw){try{const [reviews,mealDate,id]=JSON.parse(atob(raw.replace(/-/g,'+').replace(/_/g,'/')));if(typeof reviews!=='number'||typeof mealDate!=='string'||typeof id!=='string')throw 0;after={reviews,mealDate,id};}catch{fail('INVALID_CURSOR');}}
+  const rows=(await repo.db.prepare("SELECT o.id,json_extract(o.body,'$.mealDate') AS mealDate,json_extract(o.body,'$.venue.name') AS name,json_extract(o.body,'$.venue.municipalityName') AS municipality,json_extract(o.body,'$.state') AS state,(SELECT count(*) FROM reviews r WHERE r.group_id=o.group_id AND r.order_id=o.id) AS reviews,EXISTS(SELECT 1 FROM reviews r WHERE r.group_id=o.group_id AND r.order_id=o.id AND json_extract(r.body,'$.authorId')=?2) AS mine FROM orders o WHERE o.group_id=?1").bind(gid,uid).all<HistoryRow>()).results;
+  const list=rows.filter(r=>(mine?r.mine:r.state==='active')&&normalizeSearch(`${r.name} ${r.municipality}`).includes(q)&&(!after||cmp(r,after)>0)).sort(cmp),page=list.slice(0,size);
+  const s=await repo.current(gid,uid,page.map(r=>r.id)),now=await repo.now(),last=page.at(-1);
+  return {items:page.flatMap(r=>s.orders.filter(o=>o.id===r.id).map(o=>orderDetail(s,o,uid,now))),nextCursor:list.length>size&&last?btoa(JSON.stringify([last.reviews,last.mealDate,last.id])).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''):null};
+}
 export function createHandler(verify:typeof googleIdentity=googleIdentity,clockSql:()=>string=()=>SQL_NOW){
   return async function handle(request:Request,env:Env,ctx:Pick<ExecutionContext,'waitUntil'>):Promise<Response>{
     const requestId=id(),started=Date.now();const url=new URL(request.url),path=url.pathname.replace(/\/$/,'');
@@ -60,16 +73,16 @@ export function createHandler(verify:typeof googleIdentity=googleIdentity,clockS
         try{await repo.save(before,after,undefined,'redeem',key(request),hash,{groupId:before.group.id});}catch{return fail('CONCURRENT_CHANGE',409);}return json({groupId:before.group.id});
       }
       const match=path.match(/^\/v1\/groups\/([a-zA-Z0-9_-]+)(.*)$/);if(!match)fail('NOT_FOUND',404);
-      const gid=match![1],tail=match![2],s=await repo.refreshed(gid,uid);member(s,uid);const now=await repo.now();
+      const gid=match![1],tail=match![2];
+      if(request.method==='GET'){
+        if(tail===''||tail==='/turn'){const s=await repo.current(gid,uid),now=await repo.now(),f=(await env.DB.prepare("SELECT EXISTS(SELECT 1 FROM orders WHERE group_id=?1) AS o,EXISTS(SELECT 1 FROM meal_requests WHERE group_id=?1 AND json_extract(body,'$.authorId')=?2) AS m,EXISTS(SELECT 1 FROM reviews WHERE group_id=?1 AND json_extract(body,'$.authorId')=?2) AS r").bind(gid,uid).first<{o:number;m:number;r:number}>())!;return json({...view(s,uid,now),progress:{orders:!!f.o,mealRequest:!!f.m,review:!!f.r}});}
+        if(tail==='/orders')return json(await history(repo,gid,uid,url.searchParams));
+        const one=tail.match(/^\/orders\/([^/]+)$/);if(one){const s=await repo.current(gid,uid,[one[1]]),o=s.orders.find(o=>o.id===one[1])??fail('NOT_FOUND',404);return json(orderDetail(s,o,uid,await repo.now()));}
+      }
+      const s=await repo.refreshed(gid,uid);member(s,uid);const now=await repo.now();
       if(request.method==='GET'){
         if(tail==='/backup'){creator(s,uid);return json(exportBackup(s,now));}
-        if(tail===''||tail==='/turn')return json(view(s,uid,now));
         if(tail==='/me/reviews')return json(s.reviews.filter(r=>r.authorId===uid).map(r=>({...r,order:s.orders.find(o=>o.id===r.orderId)})).sort((a,b)=>b.order!.mealDate.localeCompare(a.order!.mealDate)));
-        if(tail==='/orders'){
-          const q=normalizeSearch(url.searchParams.get('q')??''),sort=url.searchParams.get('sort')??'recent';let orders=s.orders.filter(o=>o.state==='active'&&normalizeSearch(`${o.venue.name} ${o.venue.municipalityName}`).includes(q)).map(o=>orderDetail(s,o,uid,now));
-          orders.sort((a,b)=>(sort==='mostReviews'?b.reviewCount-a.reviewCount:sort==='fewestReviews'?a.reviewCount-b.reviewCount:0)||b.mealDate.localeCompare(a.mealDate)||b.id.localeCompare(a.id));const offset=Math.max(0,Number(url.searchParams.get('cursor')??0)||0);return json({items:orders.slice(offset,offset+30),nextCursor:offset+30<orders.length?String(offset+30):null});
-        }
-        const order=tail.match(/^\/orders\/([^/]+)$/);if(order){const o=s.orders.find(o=>o.id===order[1])??fail('NOT_FOUND',404);return json(orderDetail(s,o,uid,now));}
         const venues=tail.match(/^\/venues(?:\/([^/]+))?$/);if(venues){const all=s.venues.filter(v=>!venues[1]||v.id===venues[1]).map(v=>{const orders=s.orders.filter(o=>o.venueId===v.id&&o.state==='active'),reviews=s.reviews.filter(r=>orders.some(o=>o.id===r.orderId));return {...v,orders:orders.map(o=>orderDetail(s,o,uid,now)),orderCount:orders.length,reviewCount:reviews.length,average:reviews.length?reviews.reduce((n,r)=>n+r.stars,0)/reviews.length:null};});if(venues[1]&&!all.length)fail('NOT_FOUND',404);return json(venues[1]?all[0]:all);}
         if(tail==='/workspace'){creator(s,uid);return json({connection:await connection(env,gid),serviceEmail:env.GOOGLE_SERVICE_ACCOUNT_JSON?JSON.parse(env.GOOGLE_SERVICE_ACCOUNT_JSON).client_email:null,syncEnabled:env.SHEETS_SYNC_ENABLED==='true'});}
         const poll=tail.match(/^\/polls\/([^/]+)$/);if(poll){const v=view(s,uid,now).poll;if(v?.id===poll[1])return json(v);const history=s.polls.find(v=>v.id===poll[1]);if(!history)fail('NOT_FOUND',404);const {eligible:_,...safe}=history!;return json(safe);}
@@ -102,7 +115,7 @@ export function createHandler(verify:typeof googleIdentity=googleIdentity,clockS
   };
 }
 export async function scheduled(env:Env){
-  const repo=new Repository(env.DB),rows=await env.DB.prepare("SELECT DISTINCT t.group_id FROM turns t WHERE (json_extract(t.body,'$.status')='collecting' AND EXISTS(SELECT 1 FROM orders o WHERE o.group_id=t.group_id AND o.id=json_extract(t.body,'$.activeOrderId') AND julianday(json_extract(o.body,'$.cutoffAt'))<=julianday('now'))) OR (json_extract(t.body,'$.status')='polling' AND EXISTS(SELECT 1 FROM polls p WHERE p.group_id=t.group_id AND p.id=json_extract(t.body,'$.pollId') AND json_extract(p.body,'$.state')='open' AND julianday(json_extract(p.body,'$.voteCutoffAt'))<=julianday('now'))) LIMIT 12").all<{group_id:string}>();
+  const repo=new Repository(env.DB),rows=await env.DB.prepare("SELECT DISTINCT t.group_id FROM turns t WHERE json_extract(t.body,'$.status') IN ('waiting','polling','collecting') AND ((json_extract(t.body,'$.status')='collecting' AND EXISTS(SELECT 1 FROM orders o WHERE o.group_id=t.group_id AND o.id=json_extract(t.body,'$.activeOrderId') AND julianday(json_extract(o.body,'$.cutoffAt'))<=julianday('now'))) OR (json_extract(t.body,'$.status')='polling' AND EXISTS(SELECT 1 FROM polls p WHERE p.group_id=t.group_id AND p.id=json_extract(t.body,'$.pollId') AND json_extract(p.body,'$.state')='open' AND julianday(json_extract(p.body,'$.voteCutoffAt'))<=julianday('now')))) LIMIT 12").all<{group_id:string}>();
   for(const row of rows.results){try{const before=await repo.load(row.group_id),after=structuredClone(before);advance(after,await repo.now());if(JSON.stringify(before)!==JSON.stringify(after))await repo.save(before,after,undefined,'advance',id(),'auto',{});}catch{/* Next request or scheduled run safely retries. */}}
   const due=await env.DB.prepare('SELECT group_id FROM sheet_outbox WHERE due_at<=? AND lease_until<? AND uncertain=0 LIMIT 3').bind(Date.now(),Date.now()).all<{group_id:string}>();for(const r of due.results)await syncOne(env,r.group_id);
   await env.DB.batch([env.DB.prepare('DELETE FROM auth_challenges WHERE expires_at<?').bind(Date.now()),env.DB.prepare('DELETE FROM rate_limits WHERE window<?').bind(Math.floor(Date.now()/60000)-1440)]);

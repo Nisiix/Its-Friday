@@ -26,7 +26,7 @@
     {
       "binding": "DB",
       "database_name": "its-friday-local",
-      "database_id": "3d3c1896-b61d-456f-9358-deeeebcb134d",
+      "database_id": "00000000-0000-0000-0000-000000000000",
       "migrations_dir": "apps/api/migrations"
     }
   ],

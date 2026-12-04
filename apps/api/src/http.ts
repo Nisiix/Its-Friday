@@ -1,7 +1,7 @@
 import type { Env } from './env.ts';
 import type { GroupState, Identity, Profile, VenueSnapshot } from '../../../packages/contracts/src/models.ts';
 import { DomainError, LOCALES, normalizeSearch } from '../../../packages/contracts/src/index.ts';
-import { advance, command, creator, fail, id, member, orderDetail, safeUrl, text, view } from './domain.ts';
+import { advance, command, creator, fail, orderMode, id, member, orderDetail, safeUrl, text, view } from './domain.ts';
 import { canonical, digest, Repository, SQL_NOW } from './repository.ts';
 import { identity as googleIdentity, limited, verifyLoginNonce } from './auth.ts';
 import { fetchPreview, restorePreview, signPreview } from './preview.ts';
@@ -59,7 +59,7 @@ export function createHandler(verify:typeof googleIdentity=googleIdentity,clockS
           return json(await repo.updateProfile(uid,patch));
         }
       }
-      if(path==='/v1/groups'&&request.method==='POST'){const state=await repo.create(profile,text(p.name),p.allowTurnPass===true,key(request));return json(state.group,201);}
+      if(path==='/v1/groups'&&request.method==='POST'){const state=await repo.create(profile,text(p.name),p.allowTurnPass===true,key(request),orderMode(p.orderMode));return json(state.group,201);}
       if(path==='/v1/groups/import'&&request.method==='POST'){
         const state=importBackup(p.backup,profile,text(p.name),await repo.now());
         return json(await repo.importGroup(state,uid,key(request),p),201);

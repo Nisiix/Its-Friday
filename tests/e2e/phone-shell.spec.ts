@@ -4,7 +4,7 @@ const bars=(page:import('@playwright/test').Page)=>page.evaluate(()=>({top:docum
 test('phone: bottom bar has aligned 44px targets in five languages and marks the current page',async({page})=>{
   await page.setViewportSize({width:320,height:740});await login(page);
   for(const l of ['it','en','de','fr','es'] as const){if(l!=='it')await selectLanguage(page,l);
-    const items=await page.evaluate(()=>[...document.querySelectorAll('.side-nav a')].map(a=>{const r=a.getBoundingClientRect(),i=a.querySelector('svg')!.getBoundingClientRect();return{w:r.width,h:r.height,y:Math.round(i.top),right:r.right}}));
+    const items=await page.evaluate(()=>[...document.querySelectorAll('.side-nav a')].map(a=>{const r=a.getBoundingClientRect(),i=a.querySelector('svg')!.getBoundingClientRect();return{w:r.width,h:r.height,y:Math.round(i.top+i.height/2),right:r.right}}));
     expect(items).toHaveLength(5);for(const i of items){expect(i.w).toBeGreaterThanOrEqual(44);expect(i.h).toBeGreaterThanOrEqual(44);expect(i.right).toBeLessThanOrEqual(320);expect(i.y).toBe(items[0].y);}}
   await expect(page.locator('.side-nav a.router-link-exact-active')).toHaveCount(1);
 });
@@ -24,7 +24,7 @@ test('changing page starts from the top and guide links reach their section',asy
   await page.getByRole('link',{name:'Gruppo',exact:true}).click();await page.getByRole('heading',{name:'Membri',exact:true}).waitFor();await page.evaluate(()=>scrollTo(0,600));await page.evaluate(()=>{location.hash='#/app/guida#rotation'});await expect.poll(async()=>{const b=await bars(page),r=await page.locator('#rotation').boundingBox();return !!r&&r.y>=b.top-1&&r.y<=b.top+40;}).toBeTruthy();
 });
 test('desktop keeps the side menu with the theme at its end and a centred dialog',async({page})=>{
-  await page.setViewportSize({width:1280,height:900});await login(page);await expect(page.locator('.side-theme')).toBeVisible();await expect(page.locator('.theme-picker.phone-only')).toBeHidden();
+  await page.setViewportSize({width:1280,height:900});await login(page);await expect(page.locator('.side-theme')).toBeVisible();await expect(page.locator('.theme-toggle.phone-only')).toBeHidden();
   await page.getByRole('button',{name:'Scegli il locale',exact:true}).click();const r=(await page.locator('.modal').boundingBox())!;expect(Math.abs(r.x+r.width/2-640)).toBeLessThanOrEqual(1);
 });
 test('phone: Oggi stays marked on the group order page',async({page})=>{

@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {login} from './helpers.ts';
+import {login,setTheme} from './helpers.ts';
 
 test.beforeEach(async({request})=>{
  await request.post('http://127.0.0.1:8787/__fixture/reset');
@@ -9,7 +9,7 @@ test.beforeEach(async({request})=>{
 test('theme text and control boundaries keep sufficient contrast in both themes',async({page})=>{
  await login(page);await page.locator('.side-nav').getByRole('link',{name:'Impostazioni',exact:true}).click();
  for(const theme of ['light','dark']){
-  await page.getByRole('combobox',{name:'Aspetto',exact:true}).selectOption(theme);
+  await setTheme(page,theme as 'light'|'dark');
   const ratios=await page.evaluate(()=>{
    const style=getComputedStyle(document.documentElement);
    const luminance=(color:string)=>{const raw=color.trim().replace('#',''),hex=raw.length===3?[...raw].map(c=>c+c).join(''):raw;const rgb=[0,2,4].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722;};

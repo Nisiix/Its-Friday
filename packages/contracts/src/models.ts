@@ -1,6 +1,6 @@
 import type { Locale, OrderMode, RotationMode, Theme, TurnStatus } from './index.ts';
 export interface Identity { sub: string; email: string; name: string; emailVerified: boolean; authoritativeEmail: boolean; hd?: string; picture?: string }
-export interface Profile { id: string; name: string; email: string; locale: Locale; theme: Theme; preferences: string[]; avatarUrl?: string; createdAt: string }
+export interface Profile { id: string; name: string; email: string; locale: Locale; theme: Theme; preferences: string[]; municipalityCode?: string; municipalityName?: string; avatarUrl?: string; createdAt: string }
 export interface Member { id: string; name: string; role: 'admin' | 'member'; subgroupId: string | null; active: boolean; historical?: boolean }
 export interface Subgroup { id: string; name: string; active: boolean }
 export interface Invite { id: string; email: string; hash: string; expiresAt: string; redeemedBy?: string }

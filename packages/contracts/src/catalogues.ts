@@ -1,8 +1,8 @@
 import type {Locale} from './index.ts';
 const locales={it:'Italiano',en:'English',de:'Deutsch',fr:'Français',es:'Español'};
 const entries:Record<string,[string,string,string,string,string]>={
-googleLogin:['Accedi con Google','Sign in with Google','Mit Google anmelden','Se connecter avec Google','Iniciar sesión con Google'],
-googleLoginNote:['Gratis, senza password da ricordare: al primo accesso creiamo il tuo profilo.','Free, no password to remember: your profile is created on first sign-in.','Kostenlos, ohne Passwort: Dein Profil entsteht bei der ersten Anmeldung.','Gratuit, sans mot de passe : votre profil est créé à la première connexion.','Gratis, sin contraseñas: tu perfil se crea en el primer acceso.'],
+
+
 orderMode:['Chi sceglie il locale','Who picks the restaurant','Wer wählt das Restaurant','Qui choisit le restaurant','Quién elige el restaurante'],
 modeRandom:['A turno','Taking turns','Reihum','À tour de rôle','Por turnos'],
 modeRandomHelp:['Ogni volta sceglie una persona diversa, o un sottogruppo diverso, nell’ordine della rotazione.','A different person, or team, picks each time, in the rotation order.','Jedes Mal wählt eine andere Person oder ein anderes Team, in der Reihenfolge der Rotation.','À chaque fois, une personne ou une équipe différente choisit, dans l’ordre de la rotation.','Cada vez elige una persona o un equipo distinto, en el orden de la rotación.'],

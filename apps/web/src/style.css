@@ -237,6 +237,8 @@ footer span { flex: 1 1 240px; }
 .file-picker:focus-within .button { outline: 3px solid var(--link); outline-offset: 3px; }
 .file-name { color: var(--muted); }
 
+/* Town taken from the header: the name and a button that opens the header picker. */
+.fixed-town p { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0; }
 .venue-suggestions { padding: 16px; border-radius: var(--radius-card); background: var(--soft); }
 .venue-suggestions ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .venue-suggestions button { flex-wrap: wrap; justify-content: flex-start; width: 100%; border-radius: var(--radius-field); text-align: left; overflow-wrap: anywhere; }

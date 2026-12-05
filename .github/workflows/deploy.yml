@@ -28,11 +28,6 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
-      - name: Rimuove la tabella vuota con struttura vecchia (solo prova, approvato)
-        if: inputs.environment == 'staging'
-        run: |
-          npx wrangler d1 execute DB --remote --env staging --json --command "SELECT (SELECT COUNT(*) FROM pragma_table_info('personal_orders') WHERE name='owner_id') AS vecchia, (SELECT COUNT(*) FROM personal_orders) AS righe" | tee /tmp/check.json
-          if grep -q '"vecchia": 1' /tmp/check.json && grep -q '"righe": 0' /tmp/check.json; then npx wrangler d1 execute DB --remote --env staging --command "DROP TABLE personal_orders"; else echo "Tabella non vecchia o non vuota: non la tocco"; exit 1; fi
       - run: node scripts/check-config.mjs "$TARGET_ENV"
       - run: npx playwright install --with-deps chromium
       - run: npm run typecheck

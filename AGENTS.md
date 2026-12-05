@@ -19,4 +19,5 @@
 
 - Definizioni in `.claude/agents/`: `product-manager` (direzione, priorità, chiarezza; non scrive codice) e tre sviluppatori, `sviluppatore-codice`, `sviluppatore-testi`, `sviluppatore-interfaccia`.
 - Ogni sviluppatore implementa la propria area e revisiona il lavoro degli altri due. Una modifica entra solo con l'approvazione di almeno 2 su 3.
-- Ogni agente ha una memoria di progetto per la propria area di competenza (prodotto, codice, testi, interfaccia): la riceve all'inizio del lavoro e indica alla fine cosa aggiungere. Un agente nuovo nasce con la sua area e la sua memoria.
+- `collaudatore` (skill `.claude/skills/collaudo`): prova l'applicazione e ogni funzione aggiunta o modificata, scrive i test mancanti e non corregge il codice dell'app. Oltre al 2 su 3, una modifica entra solo con il suo verdetto SUPERATO.
+- Ogni agente ha una memoria di progetto per la propria area di competenza (prodotto, codice, testi, interfaccia, collaudo): la riceve all'inizio del lavoro e indica alla fine cosa aggiungere. Un agente nuovo nasce con la sua area e la sua memoria.

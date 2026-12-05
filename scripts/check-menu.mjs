@@ -1,2 +1,0 @@
-import{fetchPreview}from'../apps/api/src/preview.ts';
-for(const url of ['https://www.justeat.it/restaurants-al-bocconcino-pizzeria-ristorante-20147/menu','https://www.justeat.it/restaurants-pizzeria-pepe-nero-roma/menu']){try{const data=await fetchPreview(url);console.log(JSON.stringify({url,status:data.name?'partial':'unavailable',name:data.name,postalCode:data.postalCode,city:data.city,deliveryFriday:data.delivery?.[4]}));}catch(e){console.log(JSON.stringify({url,status:'unavailable',reason:e instanceof Error?e.message:'SOURCE_UNAVAILABLE',manualFallback:true}));}}

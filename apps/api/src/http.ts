@@ -4,7 +4,6 @@ import { DomainError, LOCALES, normalizeSearch } from '../../../packages/contrac
 import { advance, command, creator, fail, orderMode, id, member, orderDetail, safeUrl, text, view } from './domain.ts';
 import { canonical, digest, Repository, SQL_NOW } from './repository.ts';
 import { identity as googleIdentity, limited, verifyLoginNonce } from './auth.ts';
-import { fetchPreview, restorePreview, signPreview } from './preview.ts';
 import { beginVerification, connection, link, syncOne } from './sheets.ts';
 import municipalities from '../../../packages/comuni/comuni.json' with {type:'json'};
 import {BACKUP_MAX_BYTES,exportBackup,importBackup} from './backup.ts';
@@ -88,10 +87,6 @@ export function createHandler(verify:typeof googleIdentity=googleIdentity,clockS
         const poll=tail.match(/^\/polls\/([^/]+)$/);if(poll){const v=view(s,uid,now).poll;if(v?.id===poll[1])return json(v);const history=s.polls.find(v=>v.id===poll[1]);if(!history)fail('NOT_FOUND',404);const {eligible:_,...safe}=history!;return json(safe);}
       }
       const operationKey=key(request);
-      if(tail==='/venue-preview'&&request.method==='POST'){
-        await limited(env,`preview:${uid}`,10);const u=text(p.url,2000);safeUrl(u);if(!env.PREVIEW_SIGNING_KEY)fail('PREVIEW_NOT_CONFIGURED',503);
-        try{const data=await fetchPreview(u);return json({status:data.name?'partial':'unavailable',data,receipt:await signPreview(data,uid,env.PREVIEW_SIGNING_KEY!)});}catch{return json({status:'unavailable',data:{},receipt:null});}
-      }
       if(tail==='/workspace/verify'&&request.method==='POST')return json(await beginVerification(env,s,uid,auth,p));
       if(tail==='/workspace'&&request.method==='PUT')return json(await link(env,s,uid,auth,p));
       if(tail==='/workspace/retry'&&request.method==='POST'){creator(s,uid);const r=await env.DB.prepare('SELECT uncertain,lease_until FROM sheet_outbox WHERE group_id=?').bind(gid).first<{uncertain:number;lease_until:number}>();if(r?.uncertain)fail('SHEETS_UNCERTAIN',409);await env.DB.prepare('UPDATE sheet_outbox SET due_at=0,lease=NULL,lease_until=0 WHERE group_id=? AND lease_until<?').bind(gid,Date.now()).run();ctx.waitUntil(syncOne(env,gid));return json({pending:true});}
@@ -105,7 +100,7 @@ export function createHandler(verify:typeof googleIdentity=googleIdentity,clockS
       const poll=tail.match(/^\/polls\/([^/]+)(?:\/(votes|resolve))?$/);if(poll){payload.pollId=poll[1];if(request.method==='DELETE')action='cancelPoll';if(request.method==='POST')action=poll[2]==='votes'?'vote':poll[2]==='resolve'?'resolve':'';}
       if(!action)fail('NOT_FOUND',404);
       const replay=await repo.receipt(gid,uid,action,operationKey,await digest(canonical(p)));if(replay!==undefined)return json(replay,['order','meal','review','poll'].includes(action)?201:200);
-      const venue=async(raw:unknown)=>{const v=raw as Record<string,unknown>;if(!v||typeof v!=='object')fail('INVALID_INPUT');const c=communes.get(String(v.municipalityCode));if(!c)fail('INVALID_MUNICIPALITY');const u=safeUrl(v.menuUrl);const previous=v.reuseVenueId?s.venues.find(x=>x.id===v.reuseVenueId&&x.municipalityCode===c!.code&&x.menuUrl===u):undefined;if(v.reuseVenueId&&!previous)fail('INVALID_VENUE');const meta=v.receipt&&env.PREVIEW_SIGNING_KEY?await restorePreview(v.receipt,uid,u,env.PREVIEW_SIGNING_KEY):{};const merged={...previous,...meta};if(merged.city&&normalizeSearch(merged.city)!==normalizeSearch(c!.name)&&v.branchVerified!==true)fail('BRANCH_CONFIRMATION_REQUIRED');return {...merged,name:text(v.name,160),menuUrl:u,municipalityCode:c!.code,municipalityName:c!.name,reuseVenueId:previous?.id};};
+      const venue=async(raw:unknown)=>{const v=raw as Record<string,unknown>;if(!v||typeof v!=='object')fail('INVALID_INPUT');const c=communes.get(String(v.municipalityCode));if(!c)fail('INVALID_MUNICIPALITY');const u=safeUrl(v.menuUrl);const previous=v.reuseVenueId?s.venues.find(x=>x.id===v.reuseVenueId&&x.municipalityCode===c!.code&&x.menuUrl===u):undefined;if(v.reuseVenueId&&!previous)fail('INVALID_VENUE');const merged={...previous};if(merged.city&&normalizeSearch(merged.city)!==normalizeSearch(c!.name)&&v.branchVerified!==true)fail('BRANCH_CONFIRMATION_REQUIRED');return {...merged,name:text(v.name,160),menuUrl:u,municipalityCode:c!.code,municipalityName:c!.name,reuseVenueId:previous?.id};};
       if(action==='order')payload.venue=await venue(p.venue);
       if(action==='poll'){if(!Array.isArray(p.options)||p.options.length<2||p.options.length>3)fail('POLL_OPTIONS_REQUIRED');payload.options=await Promise.all((p.options as unknown[]).map(venue));}
       const result=await repo.mutate(gid,uid,action,operationKey,p,(s,n)=>command(s,uid,action,payload,n),s=>commandDeadline(s,action,payload));

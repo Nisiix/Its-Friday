@@ -22,7 +22,9 @@ const pastVenues=ref<Record<string,any>[]>([]);
 const remaining=computed(()=>{now.value;return currentOrder.value?Math.max(0,Math.ceil((Date.parse(currentOrder.value.cutoffAt)-serverNow())/60000)):0;});watch(remaining,(n,old)=>{if(n===0&&old>0)loadGroup();});
 const setPast=(all:any[])=>pastVenues.value=all.filter(v=>v.orderCount>0).map(({orders:_,...v})=>v);
 function loadPastVenues(){if(activeId.value)api(`/groups/${activeId.value}/venues`).then(setPast).catch(()=>{});}
-function showChoice(v?:Record<string,any>,all?:any[]){options.value=[{key:crypto.randomUUID(),venue:v?{...v,reuseVenueId:v.id}:{}}];subgroupId.value='';open.value=true;if(all)setPast(all);else loadPastVenues();const d=new Date();d.setDate(d.getDate()+1);mealDate.value=group.value?.turn?.mealDate??d.toISOString().slice(0,10);cutoff.value=`${mealDate.value}T11:30`;voteCutoff.value=`${mealDate.value}T10:00`;}
+function showChoice(v?:Record<string,any>,all?:any[]){options.value=[{key:crypto.randomUUID(),venue:v?{...v,reuseVenueId:v.id}:{}}];subgroupId.value='';open.value=true;if(all)setPast(all);else loadPastVenues();const d=new Date();d.setDate(d.getDate()+1);setLunchDate(group.value?.turn?.mealDate??d.toISOString().slice(0,10));}
+/** Lunch date with the default deadlines of that day (Rome time). */
+function setLunchDate(day:string){mealDate.value=day;cutoff.value=`${day}T11:30`;voteCutoff.value=`${day}T10:00`;}
 watch(()=>route.query.venue,async(v)=>{if(v&&activeId.value){const all=await api(`/groups/${activeId.value}/venues`);const found=all.find((x:any)=>x.id===v);if(found)showChoice(found,all);}},{immediate:true});
 function saveChoiceDraft(){if(!restoring&&draftKey)drafts.set(draftKey,{turnId:draftTurn,open:open.value,options:structuredClone(options.value.map(o=>({key:o.key,venue:JSON.parse(JSON.stringify(o.venue))}))),mealDate:mealDate.value,cutoff:cutoff.value,voteCutoff:voteCutoff.value,subgroupId:subgroupId.value});}
 watch([options,mealDate,cutoff,voteCutoff,subgroupId,open],saveChoiceDraft,{deep:true,flush:'sync'});
@@ -37,7 +39,7 @@ watch(()=>[activeId.value,group.value?.turn?.id,group.value?.canPropose],()=>{
  const valid=drafts.get(key);
  options.value=(valid?.options as typeof options.value)??[{key:crypto.randomUUID(),venue:{}}];
  mealDate.value=String(valid?.mealDate??'');cutoff.value=String(valid?.cutoff??'');voteCutoff.value=String(valid?.voteCutoff??'');
- const fixed=g.turn?.mealDate;if(fixed&&valid&&mealDate.value!==fixed){mealDate.value=fixed;cutoff.value=`${fixed}T11:30`;voteCutoff.value=`${fixed}T10:00`;}subgroupId.value=String(valid?.subgroupId??'');open.value=!!valid?.open&&g.canPropose;
+ const fixed=g.turn?.mealDate;if(fixed&&valid&&mealDate.value!==fixed)setLunchDate(fixed);subgroupId.value=String(valid?.subgroupId??'');open.value=!!valid?.open&&g.canPropose;
  if(open.value){notice.value=t('choiceDraftRestored');loadPastVenues();}restoring=false;
 },{immediate:true});
 async function submit(){publishing=true;try{await run(async()=>{if(!group.value?.turn)return;if(pollMode.value)await mutate(`/turns/${group.value.turn.id}/polls`,{options:options.value.map(o=>o.venue),subgroupId:subgroupId.value||null,mealDate:group.value.turn.mealDate??mealDate.value,cutoffAt:romeToUtc(cutoff.value),voteCutoffAt:romeToUtc(voteCutoff.value)});else{if(!venue.value.municipalityCode)throw new ApiError('INVALID_MUNICIPALITY',422);await mutate(`/turns/${group.value.turn.id}/orders`,{venue:venue.value,mealDate:group.value.turn.mealDate??mealDate.value,cutoffAt:romeToUtc(cutoff.value)});}drafts.delete(draftKey);open.value=false;});}finally{publishing=false;}}

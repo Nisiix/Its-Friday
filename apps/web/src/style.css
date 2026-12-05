@@ -212,12 +212,12 @@ footer span { flex: 1 1 240px; }
 .stars .selected span { color: var(--link); }
 .stars input:focus-visible + span { outline: 3px solid var(--link); }
 /* Lunch days: one pill per weekday, the chosen ones filled. */
-.day-options { display: flex; flex-wrap: wrap; gap: var(--gap); }
+.day-options { display: flex; flex-wrap: wrap; gap: 8px; }
 .day-option { position: relative; display: flex; }
 .day-option input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .day-option span { display: grid; place-items: center; min-width: var(--target); min-height: var(--target); padding-inline: 10px; border: 1px solid var(--border); border-radius: var(--radius-pill); text-transform: capitalize; }
 .day-option input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
-.day-option input:focus-visible + span { outline: 3px solid var(--link); }
+.day-option input:focus-visible + span { outline: 3px solid var(--link); outline-offset: 2px; }
 .day-presets { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
 
 /* floating lists and panels share one look */

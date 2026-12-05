@@ -429,3 +429,10 @@ footer span { flex: 1 1 240px; }
   @keyframes sheet { from { transform: translateY(100%); } }
 }
 @media (max-width: 600px) and (prefers-reduced-motion: no-preference) { .modal[open] { animation: sheet .24s ease-out; } }
+.meal-days .day-options { display: flex; flex-wrap: wrap; gap: 8px; }
+.meal-days .day-options label { position: relative; display: flex; }
+.meal-days .day-options input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.meal-days .day-options span { min-width: var(--target); min-height: var(--target); display: grid; place-items: center; padding-inline: 10px; border: 1px solid var(--border); border-radius: var(--radius-pill); text-transform: capitalize; }
+.meal-days .day-options input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.meal-days .day-options input:focus-visible + span { outline: 3px solid var(--link); outline-offset: 2px; }
+.meal-days .day-presets { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }

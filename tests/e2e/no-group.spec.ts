@@ -47,3 +47,22 @@ test('a group member logs a personal order: the summary splits it from the group
   await expect(page.locator('.message.success')).toHaveText('Pranzo salvato');await page.clock.fastForward(5000);await expect(page.locator('.message.success')).toHaveCount(0);
   await page.getByLabel('Elenco unico, senza sezioni',{exact:true}).check();await expect(page.locator('.summary-list')).toHaveCount(1);await expect(page.locator('.summary-list .order-row')).toHaveCount(2);await expect(page.getByText('Bar sotto casa')).toBeVisible();await expect(page.locator('.summary-list button')).toHaveCount(0);
 });
+test('lunch days chosen at creation fix the date of the turn and the creator can change them',async({page})=>{
+  await login(page,'c');await page.goto('/#/app/gruppo');
+  await page.getByLabel('Nome del gruppo',{exact:true}).fill('Sede Napoli');
+  await expect(page.getByText(/^Frequenza libera/)).toBeVisible();
+  await page.getByRole('checkbox',{name:'venerdì',exact:true}).check();
+  await expect(page.getByText(/^Chi ha il turno ordina per il prossimo di questi giorni/)).toBeVisible();
+  await page.getByRole('button',{name:'Crea gruppo',exact:true}).click();
+  await expect(page.locator('.page-heading')).toContainText('Sede Napoli');
+  await expect(page.getByRole('checkbox',{name:'venerdì',exact:true})).toBeChecked();
+  await page.getByRole('button',{name:'Dal lunedì al venerdì',exact:true}).click();
+  for(const d of ['lunedì','martedì','mercoledì','giovedì','venerdì'])await expect(page.getByRole('checkbox',{name:d,exact:true})).toBeChecked();
+  await expect(page.getByRole('checkbox',{name:'sabato',exact:true})).not.toBeChecked();
+  await page.getByRole('button',{name:'Avvia rotazione',exact:true}).click();
+  await page.locator('.dock').getByRole('link',{name:'Oggi',exact:true}).click();
+  await expect(page.getByText(/^Turno per il pranzo di /)).toBeVisible();
+  await page.getByRole('button',{name:'Scegli il locale',exact:true}).click();
+  await expect(page.getByLabel('Data del pranzo',{exact:true})).toHaveAttribute('readonly','');
+  await expect(page.getByText('La data segue i giorni del pranzo scelti per il gruppo.',{exact:true})).toBeVisible();
+});

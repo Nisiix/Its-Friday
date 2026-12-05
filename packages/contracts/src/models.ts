@@ -5,7 +5,7 @@ export interface Member { id: string; name: string; role: 'admin' | 'member'; su
 export interface Subgroup { id: string; name: string; active: boolean }
 export interface Invite { id: string; email: string; hash: string; expiresAt: string; redeemedBy?: string }
 export interface Round { id: string; index: number; mode: RotationMode; sequence: string[]; startedAt: string }
-export interface Turn { id: string; roundId: string; position: number; index: number; mode: RotationMode; assigneeId: string; assigneeName: string; status: TurnStatus; revision: number; activeOrderId?: string; pollId?: string; openedAt: string; endedAt?: string; passedBy?: string }
+export interface Turn { id: string; roundId: string; position: number; index: number; mode: RotationMode; assigneeId: string; assigneeName: string; status: TurnStatus; revision: number; activeOrderId?: string; pollId?: string; openedAt: string; endedAt?: string; passedBy?: string; mealDate?: string }
 export type DeliveryDay = { state: 'known' | 'closed' | 'unknown'; intervals: Array<{ from: string; to: string }> };
 export interface VenueSnapshot { name: string; menuUrl?: string; municipalityCode: string; municipalityName: string; street?: string; postalCode?: string; city?: string; delivery: DeliveryDay[]; readAt?: string; source?: string; reuseVenueId?: string }
 export interface Venue extends VenueSnapshot { id: string }
@@ -14,7 +14,7 @@ export interface MealRequest { id: string; orderId: string; authorId: string; au
 export interface Review { id: string; orderId: string; authorId: string; authorName: string; stars: number; note: string; sentAt: string }
 export interface Poll { id: string; turnId: string; authorId: string; options: Array<{ id: string; venue: VenueSnapshot }>; eligible: string[]; subgroupId: string | null; voteCutoffAt: string; cutoffAt: string; mealDate: string; state: 'open' | 'decision' | 'resolved' | 'cancelled'; counts: number[]; orderId?: string; resolution?: string; recoveredLate?: boolean; createdAt: string }
 export interface PollVote { id: string; pollId: string; authorId: string; optionId: string }
-export interface Group { id: string; name: string; creatorId: string; revision: number; orderMode?: OrderMode; rotationMode: RotationMode; sequence: string[]; allowTurnPass: boolean; started: boolean; currentTurnId?: string; createdAt: string }
+export interface Group { id: string; name: string; creatorId: string; revision: number; orderMode?: OrderMode; rotationMode: RotationMode; sequence: string[]; allowTurnPass: boolean; mealDays?: number[]; started: boolean; currentTurnId?: string; createdAt: string }
 export interface GroupState { group: Group; members: Member[]; subgroups: Subgroup[]; invites: Invite[]; rounds: Round[]; turns: Turn[]; venues: Venue[]; orders: Order[]; mealRequests: MealRequest[]; reviews: Review[]; polls: Poll[]; pollVotes: PollVote[] }
 export interface PersonalOrder { id: string; venue: VenueSnapshot; mealDate: string; itemsText: string; priceCents: number; stars: number; note: string; createdAt: string }
 export interface SummaryItem { kind: 'personal' | 'group'; id: string; groupId?: string; groupName?: string; active?: boolean; mealDate: string; venue: VenueSnapshot; itemsText: string; priceCents: number; stars?: number; note?: string }

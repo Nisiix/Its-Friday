@@ -1,26 +1,28 @@
 # Collaudo locale
 
-Data: 4 dicembre 2026. Build candidata: `local-4cf777a0c455f73d`. Ambiente Windows locale, Node/Playwright/workerd; nessun deploy remoto. I file di test contengono esclusivamente dati sintetici.
+Data: 5 dicembre 2026, dopo l’integrazione di main, PR 3, PR 7 e del lavoro Codex residuo (branch `claude/project-thread-i9w4kk`). Build verificata: `local-03fce96ce5275d14`. Ambiente Windows locale, Node/Playwright/workerd; nessun deploy remoto. I file di test contengono esclusivamente dati sintetici.
 
 ## Verifiche eseguite
 
 | Controllo | Esito | Portata |
 | --- | --- | --- |
 | `npm run typecheck` | Superato | Vue/TypeScript e Worker |
-| `npm test` | 25 test superati | Contratti, dominio, parser, sondaggi, backup/ripristino e configurazione Android |
-| `npm run test:integration` | 8 test superati | SQLite con adapter D1, HTTP, guardie al commit, idempotenza, isolamento, import atomico, mock Sheets |
-| `npm run test:e2e` | 16 test superati | Browser Chromium, quattro formati touch e API locali con identità sintetiche |
+| `npm test` | 25 test superati | Contratti, dominio, sondaggi, backup/ripristino, anteprima prossimo giro e configurazione Android |
+| `npm run test:integration` | 13 test superati | SQLite con adapter D1, HTTP, guardie al commit, ricevute minime e replay, isolamento, suggerimenti locali, indici, storico paginato, ordini personali, import atomico, mock Sheets |
+| `npm run test:e2e` | 33 test superati | Browser Chromium, quattro formati touch, contrasti, testo 200%, recupero bozze e identità sintetiche |
 | `npm run test:pwa` | Superato | Installabilità Chromium, cache del solo aiuto pubblico e recupero dopo offline |
-| `npm run test:media` | Superato | Player: riproduzione, 45 secondi, 1280×960, lingua/tema e sottotitoli |
+| `npm run test:media` | Non rieseguito dopo l’integrazione (superato il 4 dicembre) | Player: riproduzione, 45 secondi, 1280×960, lingua/tema e sottotitoli |
 | Build unica/Android | Preflight verificato, compilazione non eseguita | Rifiuta configurazione, JDK/SDK e firma mancanti. Nessun APK/AAB generato |
-| Dipendenze npm | 0 vulnerabilità segnalate al controllo | Non equivale a un audit delle dipendenze Maven Android |
+| Dipendenze npm | Non ricontrollate dopo l’integrazione (0 vulnerabilità il 4 dicembre) | Non equivale a un audit delle dipendenze Maven Android |
 | `npm run build` | Superato | Build Vue, font locali, dataset e revisione |
 | `npm run test:runtime` | Superato | Vero runtime locale workerd/D1: migrazione, batch, ordine, ricevuta, backup/importazione |
-| `wrangler deploy --dry-run --env staging` | Superato | Preparazione bundle e configurazione; non distribuisce né verifica servizi remoti |
-| Configurazione produzione | Rifiutata come previsto | Mancano Client ID, origine, UUID D1 e dati privacy reali; il gate impedisce il rilascio incompleto |
-| Tutorial | Superato | Dieci varianti rigenerate per la build corrente; manifest, durata, limiti degli asset e player verificati |
+| `wrangler deploy --dry-run --env staging` | Non rieseguito dopo l’integrazione (superato il 4 dicembre) | Preparazione bundle e configurazione; non distribuisce né verifica servizi remoti |
+| Configurazione produzione | Non ricontrollata dopo l’integrazione (rifiutata come previsto il 4 dicembre) | Mancano Client ID, origine, UUID D1 e dati privacy reali; il gate impedisce il rilascio incompleto |
+| Tutorial | Non rigenerato dopo l’integrazione (superato il 4 dicembre) | Dieci flussi ricatturati sulla build di allora; video riusati soltanto dopo coincidenza degli hash delle catture, manifest e player verificati |
 
-I sedici scenari browser coprono landing/privacy/rotta protetta, percorso proposta-richiesta-recensione, permessi del turno, modifica della rotazione durante polling, bozza dopo sessione scaduta, chiusura del sondaggio a pagina aperta, download/import del backup, posizione di Città/menu/profilo, dieci combinazioni lingua/tema a 320 px e passaggio dinamico scelta diretta ↔ sondaggio.
+I trentatré scenari browser coprono landing/privacy/rotta protetta, percorso proposta-richiesta-recensione, permessi del turno, modifica della rotazione durante polling, bozza dopo sessione scaduta, chiusura del sondaggio a pagina aperta, download/import del backup, posizione di Città/menu/profilo, dieci combinazioni lingua/tema a 320 px passaggio dinamico scelta diretta ↔ sondaggio, gruppo senza membri, modalità d’ordine e impostazioni con preferenze a chip. La nuova matrice verifica anche ritorno da Aiuto, bozze separate per account/gruppo, scarto dopo scelta concorrente, risposta o 401 tardivi di una vecchia sessione, cancellazione amministrativa del sondaggio senza autore, suggerimenti dei locali, checklist asincrona e ricerca nelle FAQ.
+
+I contrasti dei token di testo e dei bordi sono verificati nei due temi; sono controllati reflow con testo al 200% e ritorno del focus dopo Escape nel dialogo. Non è una certificazione WCAG né una prova con lettore di schermo o zoom reale del browser.
 
 La matrice touch verifica 320×740, 390×844, 844×390 e 768×1024, compresi richiesta, ricevuta, gruppo, profilo, guida e dialogo a tre locali. Sono viewport emulati, non dispositivi reali.
 

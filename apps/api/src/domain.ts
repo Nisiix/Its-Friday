@@ -77,13 +77,18 @@ export function advance(s: GroupState, now: number): void {
   t = current(s); const o = s.orders.find(o => o.id === t?.activeOrderId);
   if (t && ((o && now >= Date.parse(o.cutoffAt)) || (t.status === 'waiting' && !eligible(s, t.mode).includes(t.assigneeId)))) { t.status = 'completed'; t.endedAt = o?.cutoffAt ?? iso(now); t.revision++; openNext(s, now); }
   t = current(s);
-  if (t?.status === 'waiting' && t.mealDate && localDate(now) > t.mealDate) { t.status = 'skipped'; t.endedAt = iso(now); t.revision++; openNext(s, now); }
+  const undecided = s.polls.find(p => p.id === t?.pollId && p.state === 'decision');
+  if (t?.mealDate && localDate(now) > t.mealDate && (t.status === 'waiting' || (t.status === 'polling' && undecided))) {
+    if (undecided) { undecided.state = 'cancelled'; delete t.pollId; }
+    t.status = 'skipped'; t.endedAt = iso(now); t.revision++; openNext(s, now);
+  }
 }
-/** Lunch day of the next turn under the group's frequency: the first meal day after the last lunch already planned, never in the past.
+/** Lunch day of the next turn under the group's frequency: the first meal day after the last lunch already ordered or skipped, never in the past.
+ * A passed turn, or one closed because its assignee left, does not use up its day: the next person gets the same lunch.
  * "Solo amministratore" has no frequency: the admin orders when needed. */
 function scheduledDate(s: GroupState, now: number): string | undefined {
   if (s.group.orderMode === 'admin') return undefined;
-  const last = [...s.orders.filter(o => o.state === 'active').map(o => o.mealDate), ...s.turns.map(t => t.mealDate ?? '')].sort().at(-1), today = localDate(now);
+  const last = [...s.orders.filter(o => o.state === 'active').map(o => o.mealDate), ...s.turns.filter(t => t.status === 'skipped').map(t => t.mealDate ?? '')].sort().at(-1), today = localDate(now);
   return nextMealDay(s.group.mealDays, last && addDays(last, 1) > today ? addDays(last, 1) : today);
 }
 const scheduledOnly = (t: Turn, mealDate: string) => { if (t.mealDate && mealDate !== t.mealDate) fail('MEAL_DATE_NOT_SCHEDULED'); return mealDate; };
@@ -175,7 +180,7 @@ export function command(s: GroupState, uid: string, action: string, p: Record<st
     case 'resolve': {
       const poll = s.polls.find(v => v.id === p.pollId) ?? fail('NOT_FOUND', 404); if (poll.authorId !== uid) fail('FORBIDDEN', 403); if (poll.state !== 'decision' || t?.pollId !== poll.id) fail('POLL_CLOSED', 409);
       const option = poll.options.find(v => v.id === p.optionId) ?? fail('INVALID_OPTION'), max = Math.max(...poll.counts); if (max && poll.counts[poll.options.indexOf(option)] !== max) fail('INVALID_OPTION');
-      if (now >= Date.parse(poll.cutoffAt)) { poll.recoveredLate = true; poll.mealDate = validateMealDate(p.mealDate); poll.cutoffAt = validateCutoff(p.cutoffAt, poll.mealDate, now); }
+      if (now >= Date.parse(poll.cutoffAt)) { poll.recoveredLate = true; poll.mealDate = scheduledOnly(t, validateMealDate(p.mealDate)); poll.cutoffAt = validateCutoff(p.cutoffAt, poll.mealDate, now); }
       const o = publish(s, m, option.venue, poll.mealDate, poll.cutoffAt, now, poll.id); poll.state = 'resolved'; poll.orderId = o.id; poll.resolution = max ? 'author_tie' : 'author_zero'; return o;
     }
     case 'cancelPoll': {

@@ -61,7 +61,7 @@ test('lunch days chosen at creation fix the date of the turn and the creator can
   await expect(page.getByRole('checkbox',{name:'sabato',exact:true})).not.toBeChecked();
   await page.getByRole('button',{name:'Avvia rotazione',exact:true}).click();
   await page.locator('.dock').getByRole('link',{name:'Oggi',exact:true}).click();
-  await expect(page.getByText(/^Turno per il pranzo di /)).toBeVisible();
+  await expect(page.getByText(/^Turno per il pranzo: /)).toBeVisible();
   await page.getByRole('button',{name:'Scegli il locale',exact:true}).click();
   await expect(page.getByLabel('Data del pranzo',{exact:true})).toHaveAttribute('readonly','');
   await expect(page.getByText('La data segue i giorni del pranzo scelti per il gruppo.',{exact:true})).toBeVisible();

@@ -1,4 +1,4 @@
-import{test}from'node:test';import assert from'node:assert/strict';import{createState,command,current,advance}from'../../apps/api/src/domain.ts';import{nextMealDay,validateMealDays,weekday}from'../../packages/contracts/src/index.ts';
+import{test}from'node:test';import assert from'node:assert/strict';import{createState,command,current,advance}from'../../apps/api/src/domain.ts';import{exportBackup,importBackup}from'../../apps/api/src/backup.ts';import{nextMealDay,validateMealDays,weekday}from'../../packages/contracts/src/index.ts';
 // 2026-12-04 is a Friday; 11:00 in Rome.
 const now=Date.parse('2026-12-04T10:00:00Z'),day=86400000,profile={id:'a',name:'A',email:'a@example.it',locale:'it' as const,theme:'system' as const,preferences:[],createdAt:new Date(now).toISOString()},venue={name:'Pizza',municipalityCode:'058091',municipalityName:'Roma',delivery:[]};
 const pair=(mealDays?:number[])=>{const s=createState(profile,'Test',false,now,'random',mealDays);s.members.push({id:'b',name:'B',active:true,role:'member',subgroupId:null});command(s,'a','configure',{sequence:['a','b'],start:true},now);return s;};
@@ -41,4 +41,22 @@ test('"Solo amministratore" has no frequency: the admin picks the date',()=>{
  assert.equal(current(s)?.mealDate,undefined);
  command(s,'a','order',{turnId:current(s)!.id,venue,mealDate:'2026-12-09',cutoffAt:'2026-12-04T12:00:00Z'},now);
  advance(s,now+30*day);assert.equal(current(s)?.status,'waiting');assert.equal(current(s)?.mealDate,undefined);
+});
+test('passing the turn, or the chooser leaving, keeps the same lunch day for the next person',()=>{
+ const s=createState(profile,'Test',true,now,'random',[1,2,3,4,5]);for(const id of ['b','c'])s.members.push({id,name:id.toUpperCase(),active:true,role:'member',subgroupId:null});
+ command(s,'a','configure',{sequence:['a','b','c'],start:true},now);assert.equal(current(s)?.mealDate,'2026-12-04');
+ command(s,'a','pass',{turnId:current(s)!.id,revision:0},now);assert.equal(current(s)?.assigneeId,'b');assert.equal(current(s)?.mealDate,'2026-12-04');
+ command(s,'a','member',{id:'b',active:false},now);assert.equal(current(s)?.assigneeId,'c');assert.equal(current(s)?.mealDate,'2026-12-04');
+});
+test('a tied poll left undecided past the lunch day is cancelled and the turn skipped; a late resolve keeps the turn date',()=>{
+ const s=pair([5]),poll=command(s,'a','poll',{turnId:current(s)!.id,options:[venue,{...venue,name:'Sushi'}],mealDate:'2026-12-04',voteCutoffAt:'2026-12-04T10:30:00Z',cutoffAt:'2026-12-04T11:00:00Z'},now) as any;
+ advance(s,Date.parse('2026-12-04T11:30:00Z'));assert.equal(s.polls[0].state,'decision');
+ assert.throws(()=>command(s,'a','resolve',{pollId:poll.id,optionId:poll.options[0].id,mealDate:'2026-12-05',cutoffAt:'2026-12-04T15:00:00Z'},Date.parse('2026-12-04T11:30:00Z')),{message:'MEAL_DATE_NOT_SCHEDULED'});
+ advance(s,Date.parse('2026-12-05T08:00:00Z'));
+ assert.equal(s.polls[0].state,'cancelled');assert.equal(s.turns[0].status,'skipped');assert.equal(current(s)?.assigneeId,'b');assert.equal(current(s)?.mealDate,'2026-12-11');
+});
+test('a backup with a skipped lunch day imports again and keeps the dates',()=>{
+ const s=pair([5]);advance(s,Date.parse('2026-12-05T08:00:00Z'));assert.equal(s.turns[0].status,'skipped');
+ const copy=importBackup(exportBackup(s,now),{...profile,id:'z'},'Copia',now);
+ assert.equal(copy.turns[0].status,'skipped');assert.equal(copy.turns[0].mealDate,'2026-12-04');assert.deepEqual(copy.group.mealDays,[5]);
 });

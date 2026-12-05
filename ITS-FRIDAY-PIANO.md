@@ -362,7 +362,6 @@ Caricare il JSON una volta all’apertura del selettore e servirlo come Static A
 | POST /groups/:g/invites · POST /invites/redeem | Creare un invito o riscattare il token. Consumare il token insieme all’aggiunta del membro |
 | POST /groups/:g/subgroups · PATCH /groups/:g/subgroups/:s · PATCH /groups/:g/members/:m | Creazione, rinomina e archiviazione reparti, assegnazioni e ruoli |
 | GET /groups/:g/turn | Turno corrente con `rotationMode`, nome dell’assegnatario, ordine attivo con scadenza, ora server, stato della raccolta e azioni calcolate per l’utente autenticato. Per gli ID personali usare identificatori applicativi opachi nei DTO pubblici e risolverli lato server |
-| POST /groups/:g/venue-preview | Input URL e comune scelto. Output stato, nome, URL, indirizzo strutturato, fasce, data e ricevuta. Campi mancanti espliciti |
 | GET /groups/:g/venues · GET /groups/:g/venues/:v | Cerca sedi già proposte oppure leggi storia e statistiche di una sede |
 | POST /groups/:g/turns/:t/polls | Tre alternative, ambito, scadenza voto, data pranzo e scadenza raccolta. Riservato a chi può proporre, con controllo atomico sul turno libero. |
 | GET /groups/:g/polls/:p · POST /groups/:g/polls/:p/votes | Lettura dello stato autorizzata per gruppo; voto di un avente diritto con optionId e chiave idempotenza. Allo scadere rifiutare nuovi voti e finalizzare una sola volta. |

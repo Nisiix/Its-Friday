@@ -35,7 +35,6 @@
   },
   "dependencies": {
     "jose": "6.2.19",
-    "linkedom": "0.18.15",
     "vue": "3.5.47",
     "vue-router": "5.6.1"
   },

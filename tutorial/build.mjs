@@ -4,7 +4,6 @@ import {spawn} from 'node:child_process';import{resolve}from'node:path';
 import {createRequire} from 'node:module';
 import {createHash} from 'node:crypto';import{existsSync}from'node:fs';
 import {catalogues} from '../packages/contracts/src/catalogues.ts';
-import {signPreview} from '../apps/api/src/preview.ts';
 const require=createRequire(import.meta.url),revision=(await readFile('.build-revision','utf8')).trim();
 const ffmpeg=require('@ffmpeg-installer/ffmpeg').path,ffprobe=require('@ffprobe-installer/ffprobe').path;
 const children=[],jobs=[];let browser;
@@ -22,7 +21,6 @@ try{
   const context=await browser.newContext({locale,viewport:{width:1280,height:900},colorScheme:theme});const page=await context.newPage();await page.clock.install({time:new Date(fixed)});await page.addInitScript(({locale,theme})=>{localStorage.setItem('friday-language',locale);localStorage.setItem('friday-theme',theme);},{locale,theme});
   await page.route('https://accounts.google.com/gsi/client',route=>route.fulfill({contentType:'application/javascript',body:"window.google={accounts:{id:{initialize(o){window.cb=o.callback},renderButton(el){let b=document.createElement('button');b.textContent='Google';b.onclick=()=>window.cb({credential:'fixture-a'});el.append(b)}}}};"}));
   const data={name:'Pizzeria Pepe Nero',menuUrl:'https://www.justeat.it/restaurants-pizzeria-pepe-nero-roma/menu',street:"Via Sant'Elpidio a Mare 64",postalCode:'00132',city:'Roma',delivery:Array.from({length:7},()=>({state:'known',intervals:[{from:'11:00',to:'14:30'},{from:'18:30',to:'21:30'}]})),readAt:new Date(fixed).toISOString()};
-  const receipt=await signPreview(data,seeded.a,'fixture-signing-key-not-valid-outside-tests');await page.route('**/v1/groups/*/venue-preview',route=>route.fulfill({json:{status:'partial',data,receipt}}));
   const c=catalogues[locale],out=resolve(`apps/web/dist/tutorial/${revision}/${locale}/${theme}`),composition=resolve(`tutorial/.generated/${locale}-${theme}`);await mkdir(out,{recursive:true});await mkdir(composition,{recursive:true});
   const shot=async n=>{await page.evaluate(()=>document.fonts.ready);await page.screenshot({path:`${composition}/scene-${n}.png`});};
   await page.goto('http://127.0.0.1:5173/#/accedi');await page.getByRole('button',{name:'Google',exact:true}).click();await page.getByRole('button',{name:c.choose,exact:true}).waitFor();await shot(0);

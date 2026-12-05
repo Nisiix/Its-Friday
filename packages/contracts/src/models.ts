@@ -1,4 +1,4 @@
-import type { Locale, RotationMode, Theme, TurnStatus } from './index.ts';
+import type { Locale, OrderMode, RotationMode, Theme, TurnStatus } from './index.ts';
 export interface Identity { sub: string; email: string; name: string; emailVerified: boolean; authoritativeEmail: boolean; hd?: string; picture?: string }
 export interface Profile { id: string; name: string; email: string; locale: Locale; theme: Theme; preferences: string[]; avatarUrl?: string; createdAt: string }
 export interface Member { id: string; name: string; role: 'admin' | 'member'; subgroupId: string | null; active: boolean; historical?: boolean }
@@ -14,8 +14,10 @@ export interface MealRequest { id: string; orderId: string; authorId: string; au
 export interface Review { id: string; orderId: string; authorId: string; authorName: string; stars: number; note: string; sentAt: string }
 export interface Poll { id: string; turnId: string; authorId: string; options: Array<{ id: string; venue: VenueSnapshot }>; eligible: string[]; subgroupId: string | null; voteCutoffAt: string; cutoffAt: string; mealDate: string; state: 'open' | 'decision' | 'resolved' | 'cancelled'; counts: number[]; orderId?: string; resolution?: string; createdAt: string }
 export interface PollVote { id: string; pollId: string; authorId: string; optionId: string }
-export interface Group { id: string; name: string; creatorId: string; revision: number; rotationMode: RotationMode; sequence: string[]; allowTurnPass: boolean; started: boolean; currentTurnId?: string; createdAt: string }
+export interface Group { id: string; name: string; creatorId: string; revision: number; orderMode?: OrderMode; rotationMode: RotationMode; sequence: string[]; allowTurnPass: boolean; started: boolean; currentTurnId?: string; createdAt: string }
 export interface GroupState { group: Group; members: Member[]; subgroups: Subgroup[]; invites: Invite[]; rounds: Round[]; turns: Turn[]; venues: Venue[]; orders: Order[]; mealRequests: MealRequest[]; reviews: Review[]; polls: Poll[]; pollVotes: PollVote[] }
+export interface PersonalOrder { id: string; venue: VenueSnapshot; mealDate: string; itemsText: string; priceCents: number; stars: number; note: string; createdAt: string }
+export interface SummaryItem { kind: 'personal' | 'group'; id: string; groupId?: string; groupName?: string; active?: boolean; mealDate: string; venue: VenueSnapshot; itemsText: string; priceCents: number; stars?: number; note?: string }
 export interface OrderDetail extends Order { reviews: Review[]; average: number | null; reviewCount: number; participantCount: number; totalCents: number; myMealRequest: MealRequest | null; myReview: Review | null; collectionOpen: boolean }
 export interface GroupView { group: Group; members: Member[]; subgroups: Subgroup[]; turn: Turn | null; nextAssignee: string | null; poll: (Omit<Poll, 'eligible'> & { myVote: string | null; canVote: boolean }) | null; currentOrder: OrderDetail | null; progress: { orders: boolean; mealRequest: boolean; review: boolean }; canPropose: boolean; canPass: boolean; isAdmin: boolean; isCreator: boolean; serverTime: string }
 export const ENTITY_KEYS = ['members', 'subgroups', 'invites', 'rounds', 'turns', 'venues', 'orders', 'mealRequests', 'reviews', 'polls', 'pollVotes'] as const;

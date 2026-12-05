@@ -8,8 +8,8 @@ Data: 5 dicembre 2026, dopo l’integrazione di main, PR 3, PR 7 e del lavoro Co
 | --- | --- | --- |
 | `npm run typecheck` | Superato | Vue/TypeScript e Worker |
 | `npm test` | 42 test superati (5 dicembre, con «Chi paga» e giorni del pranzo) | Contratti, dominio, sondaggi, backup/ripristino, anteprima prossimo giro e configurazione Android |
-| `npm run test:integration` | 20 test superati (5 dicembre, con «Chi paga») | SQLite con adapter D1, HTTP, guardie al commit, ricevute minime e replay, isolamento, suggerimenti locali, indici, storico paginato, ordini personali, import atomico, mock Sheets |
-| `npm run test:e2e` | 59 test superati (5 dicembre, con «Chi paga», Chromium in cloud) | Browser Chromium, menu laterale della landing fino a 1150 px, quattro formati touch, contrasti, testo 200%, recupero bozze e identità sintetiche |
+| `npm run test:integration` | 20 test superati (5 dicembre, con «Chi paga» e solo ordini di gruppo) | SQLite con adapter D1, HTTP, guardie al commit, ricevute minime e replay, isolamento, suggerimenti locali, indici, storico paginato, riepilogo solo di gruppo con i vecchi pranzi individuali conservati ma esclusi, import atomico, mock Sheets |
+| `npm run test:e2e` | 58 test superati (5 dicembre, solo ordini di gruppo: tolti i test del pranzo registrato da soli, aggiunto `office.spec.ts`; Chromium in cloud) | Browser Chromium, menu laterale della landing fino a 1150 px, quattro formati touch, contrasti, testo 200%, recupero bozze e identità sintetiche |
 | `npm run test:pwa` | Superato | Installabilità Chromium, cache del solo aiuto pubblico e recupero dopo offline |
 | `npm run test:media` | Non rieseguito dopo l’integrazione (superato il 4 dicembre) | Player: riproduzione, 45 secondi, 1280×960, lingua/tema e sottotitoli |
 | Build unica/Android | Preflight verificato, compilazione non eseguita | Rifiuta configurazione, JDK/SDK e firma mancanti. Nessun APK/AAB generato |

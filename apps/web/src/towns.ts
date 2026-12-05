@@ -1,6 +1,4 @@
 import {ref,nextTick} from 'vue';import {normalizeSearch} from '../../../packages/contracts/src/index.ts';import {rankTowns,type TownPoints} from './town-distance.ts';
-// Any screen can ask the header town picker to open (the personal lunch uses only that town).
-export const townPickerRequests=ref(0);
 export type Town={code:string;name:string;province:string;region:string;keys:string[]};
 // One download and one normalisation of the 700 KB list, shared by every field that searches a town.
 let towns:Promise<Town[]>|undefined,coordinates:Promise<TownPoints>|undefined;

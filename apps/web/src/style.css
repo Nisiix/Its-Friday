@@ -267,8 +267,7 @@ footer span { flex: 1 1 240px; }
 .file-picker:focus-within .button { outline: 3px solid var(--link); outline-offset: 3px; }
 .file-name { color: var(--muted); }
 
-/* Town taken from the header: the name and a button that opens the header picker. */
-.fixed-town p { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0; }
+/* Venues the group already used, offered while the name is typed. */
 .venue-suggestions { padding: 16px; border-radius: var(--radius-card); background: var(--soft); }
 .venue-suggestions ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .venue-suggestions button { flex-wrap: wrap; justify-content: flex-start; width: 100%; border-radius: var(--radius-field); text-align: left; overflow-wrap: anywhere; }
@@ -348,8 +347,8 @@ footer span { flex: 1 1 240px; }
 .steps { padding-bottom: 48px; }
 .card-grid { display: grid; gap: var(--gap); margin-top: 24px; }
 .step-grid { grid-template-columns: repeat(3, 1fr); }
-.mode-grid { grid-template-columns: repeat(2, 1fr); }
-.modes, .landing-faq { padding-bottom: 48px; }
+.role-grid { grid-template-columns: repeat(2, 1fr); }
+.office, .landing-faq { padding-bottom: 48px; }
 .landing-faq details { max-width: 75ch; margin: 0; border-bottom: 1px solid var(--tile); }
 .card-grid article { padding: var(--tile-pad); border-radius: var(--radius-tile); background: var(--soft); }
 .card-grid article:nth-child(2) { background: var(--mint); }
@@ -360,7 +359,7 @@ footer span { flex: 1 1 240px; }
   .hero { grid-template-columns: 1fr; gap: 36px; padding-bottom: 44px; }
   .hero h1 { max-width: 14ch; }
   .lunch-illustration { width: 100%; max-width: 420px; margin: auto; }
-  .step-grid, .mode-grid, .tutorial-section { grid-template-columns: 1fr; }
+  .step-grid, .role-grid, .tutorial-section { grid-template-columns: 1fr; }
   .tutorial-section { gap: 20px; }
 }
 
@@ -383,16 +382,12 @@ footer span { flex: 1 1 240px; }
 .turn-card h1 { max-width: 22ch; }
 .turn-ticket { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; width: 200px; aspect-ratio: 1; border-radius: 50%; background: var(--surface); }
 .turn-ticket strong { color: var(--link); font-size: 3.6rem; line-height: 1; }
-.record-tile { display: flex; flex-direction: column-reverse; justify-content: space-between; gap: var(--gap); min-height: 140px; margin-bottom: var(--gap); padding: var(--tile-pad); border-radius: var(--radius-tile); background: var(--mint); color: var(--text); font: 500 1.6rem/1.1 var(--font-display); letter-spacing: -.03em; text-decoration: none; }
-.record-plus { align-self: flex-end; flex-shrink: 0; width: 48px; height: 48px; padding: 12px; border-radius: 50%; background: var(--text); color: var(--bg); }
 .poll-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gap); }
 .poll-options article { padding: 16px; border-radius: var(--radius-card); background: var(--inset); }
 @media (max-width: 900px) {
   .today, .turn-card, .poll-options { grid-template-columns: 1fr; }
   .turn-card { min-height: 0; padding: var(--tile-pad); }
   .turn-ticket { display: none; }
-  .record-tile { flex-direction: row; align-items: center; min-height: 0; }
-  .record-plus { align-self: center; }
 }
 
 /* I miei pranzi: the total spent is the biggest thing on the page. */
@@ -445,8 +440,8 @@ footer span { flex: 1 1 240px; }
 @media (prefers-reduced-motion: no-preference) {
   /* a page arrives: its tiles rise one after the other */
   main > :not(.message) { animation: rise var(--enter) var(--ease-out) backwards; }
-  .panel, .turn-card, .record-tile, .order-row { animation: rise var(--enter) var(--ease-out) backwards; }
-  .record-tile, .panel:nth-of-type(2) { animation-delay: .05s; }
+  .panel, .turn-card, .order-row { animation: rise var(--enter) var(--ease-out) backwards; }
+  .panel:nth-of-type(2) { animation-delay: .05s; }
   .panel:nth-of-type(3) { animation-delay: .1s; }
   .panel:nth-of-type(n+4) { animation-delay: .14s; }
   /* what opens fades in and rises a little */

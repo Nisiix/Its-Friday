@@ -9,16 +9,16 @@ test('phone: bottom bar has aligned 44px targets in five languages and marks the
   await expect(page.locator('.dock a.router-link-exact-active')).toHaveCount(1);
 });
 test('phone: an invalid field is scrolled between the fixed header and the bottom bar',async({page})=>{
-  await page.setViewportSize({width:320,height:740});await login(page,'c');
-  await page.evaluate(()=>scrollTo(0,document.documentElement.scrollHeight));await page.getByRole('button',{name:'Registra il pranzo',exact:true}).click();
-  const field=page.getByLabel('Link del menu',{exact:true});await expect(field).toBeFocused();
+  await page.setViewportSize({width:320,height:740});await login(page,'c');await page.goto('/#/app/gruppo');
+  await page.evaluate(()=>scrollTo(0,document.documentElement.scrollHeight));await page.getByRole('button',{name:'Crea gruppo',exact:true}).click();
+  const field=page.getByLabel('Nome del gruppo',{exact:true});await expect(field).toBeFocused();
   await expect.poll(async()=>{const b=await bars(page),r=(await field.boundingBox())!;return r.y>=b.top&&r.y+r.height<=b.bottom;}).toBeTruthy();
 });
 test('phone: before login the side menu holds the sections, theme, language and login',async({page})=>{
   for(const width of [320,375]){await page.setViewportSize({width,height:740});await page.goto('/');
     const header=page.locator('header');await expect(header.getByRole('switch')).toBeHidden();await expect(header.getByRole('button',{name:'Lingua',exact:true})).toBeHidden();await expect(header.getByRole('link',{name:'Accedi',exact:true})).toBeVisible();
     const open=header.getByRole('button',{name:'Apri il menu',exact:true});await open.click();const menu=page.getByRole('dialog',{name:'Menu principale'});
-    const sections=menu.getByRole('navigation',{name:'Sezioni della pagina'}).getByRole('link');await expect(sections).toHaveText(['Come funziona','Da solo o in gruppo','Domande frequenti']);
+    const sections=menu.getByRole('navigation',{name:'Sezioni della pagina'}).getByRole('link');await expect(sections).toHaveText(['Come funziona','In ufficio','Domande frequenti']);
     for(const link of await sections.all())expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     for(const name of ['Accedi alla piattaforma','Informativa sulla privacy','Eliminazione dell’account'])await expect(menu.getByRole('link',{name,exact:true})).toBeVisible();
     // measured once the panel has slid in
@@ -38,7 +38,7 @@ test('desktop: before login the header shows the same sections, theme and langua
   // with a tutorial video in the build the header has its fourth and longest set of links: it must fit from 1151px
   await page.route('**/tutorial/**/manifest.json',route=>route.fulfill({json:{revision:route.request().url().split('/tutorial/')[1].split('/')[0]}}));
   await page.setViewportSize({width:1151,height:800});await page.goto('/');const header=page.locator('header');
-  await expect(header.getByRole('navigation',{name:'Sezioni della pagina'}).getByRole('link')).toHaveText(['Come funziona','Da solo o in gruppo','Domande frequenti','Video']);
+  await expect(header.getByRole('navigation',{name:'Sezioni della pagina'}).getByRole('link')).toHaveText(['Come funziona','In ufficio','Domande frequenti','Video']);
   await expect(header.getByRole('button',{name:'Apri il menu',exact:true})).toBeHidden();
   for(const l of ['it','en','de','fr','es'] as const){if(l!=='it')await selectLanguage(page,l);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.querySelector('.topbar')!.getBoundingClientRect().height<=80)).toBeTruthy();}
 });
@@ -47,7 +47,7 @@ test('side menu: closes with the close button and when widened past 1150px, reac
   await page.setViewportSize({width:768,height:740});await page.goto('/#/privacy');
   const open=page.getByRole('button',{name:'Apri il menu',exact:true}),menu=page.getByRole('dialog',{name:'Menu principale'});
   // with a tutorial video the menu lists it as the fourth section
-  await open.click();await expect(menu.getByRole('navigation',{name:'Sezioni della pagina'}).getByRole('link')).toHaveText(['Come funziona','Da solo o in gruppo','Domande frequenti','Video']);
+  await open.click();await expect(menu.getByRole('navigation',{name:'Sezioni della pagina'}).getByRole('link')).toHaveText(['Come funziona','In ufficio','Domande frequenti','Video']);
   await menu.getByRole('button',{name:'Chiudi',exact:true}).click();await expect(menu).toBeHidden();await expect(open).toBeFocused();
   // from another page a section link opens the landing at that section
   await open.click();await menu.getByRole('link',{name:'Domande frequenti',exact:true}).click();await expect(menu).toBeHidden();

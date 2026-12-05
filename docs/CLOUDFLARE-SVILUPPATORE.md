@@ -571,6 +571,12 @@ Fonti: [Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/
 | Tutorial vecchio o non carica | SHA, base asset, MIME, MP4 sotto 25 MiB, tracce | Ricostruire il commit candidato e pubblicare gli asset coerenti |
 | Local funziona, staging no | Secrets e binding specifici per ambiente | Controllare nomi, presenza e audience senza stampare valori segreti |
 
+I log applicativi emettono request ID, durata, stato HTTP, metodo e categoria dell’endpoint, senza ID di gruppo, percorsi completi o query. Usare queste categorie per diagnosticare aumenti di 401/403/429/5xx e richieste lente; collegare allarmi e metriche nel proprio ambiente dopo aver misurato una baseline. Non derivare da questi log la CPU Free, le righe D1 o il volume dell’arretrato: vanno letti nelle metriche del servizio.
+
+La migrazione `0002_job_indexes.sql` aggiunge indici senza cancellare dati. Applicare tutte le migrazioni in ordine anche nei collaudi; non eseguire soltanto `0001_initial.sql`. Le tabelle residue non sono rimosse prima di averne verificato il contenuto.
+
+Le nuove ricevute tecniche referenziano le entità: non cancellare righe applicative senza includerle nella politica di conservazione dei replay. Le ricevute pregresse rimangono leggibili; questa modifica non introduce cancellazione automatica o modifica dei tempi di conservazione.
+
 Per ogni incidente conservare solo request ID, commit, ambiente, orario UTC, categoria errore e durata. Eventuali comandi di tail/log devono evitare dati personali; non condividere dump con token o chiavi.
 
 ## 21. Verifiche di uscita e consegna tecnica

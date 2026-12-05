@@ -4,7 +4,7 @@ Revisione del 4 dicembre 2026. Destinatario: committente e sviluppatore. Questo 
 
 ## Verdetto
 
-La base applicativa è funzionante e verificata localmente. Non è ancora pronta per essere dichiarata collaudata in produzione: mancano account/configurazione effettivi, misure sui limiti Free e prove reali Google/Sheets/Cloudflare. Esistono inoltre parti della specifica ancora parziali, elencate sotto: non sono tutte risolvibili inserendo credenziali.
+La base applicativa è funzionante e verificata localmente. Non è ancora pronta per essere dichiarata collaudata in produzione: mancano account/configurazione effettivi, misure sui limiti Free e prove reali Google/Sheets/Cloudflare. La fase locale del 4 dicembre ha chiuso B1–B4 e le verifiche automatiche di B6; lo stato corrente e le dipendenze ancora aperte sono nella sezione 7.
 
 Non aggiungere servizi a pagamento o nuovi provider per chiudere questi punti senza una decisione esplicita. Per l'MVP restano Workers, D1 e Google; Sheets è facoltativo.
 
@@ -29,14 +29,14 @@ Sono stati corretti:
 
 - Il significato di **I miei ordini**: contiene i pranzi recensiti dall'utente, come previsto dal piano. La guida lo spiega; le ricevute delle richieste sono nel dettaglio dell'ordine. Le traduzioni del titolo sono state allineate.
 - Il riferimento a un generico pulsante Riprova che non esiste nel modulo di richiesta: la guida ora indica di usare nuovamente **Invia richiesta**, con gli stessi dati.
-- La promessa eccessiva che ogni bozza fosse sempre conservata: il messaggio generale non la fa più. Il recupero è implementato per richiesta personale e recensione; il test browser verifica esplicitamente la richiesta personale.
+- Il recupero delle bozze in memoria copre richiesta personale, recensione, scelta e sondaggio. La scelta è separata per account/gruppo e invalidata quando il turno cambia. Chiudere o ricaricare la scheda elimina le bozze.
 - La ricerca della guida, che prima suggeriva di cercare locali o comuni, ora ha un'etichetta coerente con gli articoli.
 - I conteggi dei sondaggi usavano il simbolo delle stelle, confondendo voti e recensioni: ora sono chiamati voti.
 - Gli stati Sheets distinguono aggiornato, attesa, errore, disattivazione e verifica tecnica di un esito incerto. Non presentano ogni guasto come semplice attesa.
 - Le medie usano la formattazione della lingua selezionata; gli orari settimanali seguono quella stessa lingua.
 - Le istruzioni per creare gruppi/configurare la rotazione e collegare Sheets sono filtrate per ruolo nella guida. I comandi Cloudflare restano nella documentazione tecnica.
 
-I cataloghi hanno le stesse chiavi e gli stessi parametri nelle cinque lingue. Questo controllo non equivale a una revisione editoriale madrelingua di ogni frase. Restano da completare gli articoli FAQ e i messaggi specifici descritti nel piano sotto; alcuni casi ricevono ancora un errore generico di validazione.
+I cataloghi hanno le stesse chiavi e gli stessi parametri nelle cinque lingue. Questo controllo non equivale a una revisione editoriale madrelingua di ogni frase. Aiuto include ricerca nelle FAQ per accesso interrotto, inviti, permessi Sheets, scadenze, ricevute, assegnazione e recupero dei sondaggi. I principali errori hanno indicazioni specifiche; rimane un messaggio generale per errori non classificati.
 
 ## 3. Flussi verificati e copertura
 
@@ -46,9 +46,9 @@ I cataloghi hanno le stesse chiavi e gli stessi parametri nelle cinque lingue. Q
 | Rotazione personale e per reparto, sequenza congelata, passaggio, assenze | Test di dominio; modifica non salvata preservata durante polling | Sessioni concorrenti reali e casi amministrativi completi sul browser |
 | Scelta diretta → due/tre alternative → ritorno a scelta diretta | Test browser con aggiunta/rimozione e pubblicazione | Collaudo mobile del modulo completo |
 | Voto unico, vincitore, parità, zero voti, recupero tardivo | Dominio; browser con chiusura a pagina aperta | Cron remoto e risposte concorrenti su staging |
-| Sondaggio senza autore attivo | Creatore annulla, senza scegliere il vincitore; test di dominio | Percorso browser amministrativo completo |
+| Sondaggio senza autore attivo | Dominio e browser: il creatore rimuove l’autore e annulla senza scegliere il vincitore | Conferma con account reali |
 | Richiesta personale definitiva e ricevuta | Dominio, SQL, browser e workerd/D1 locale | Due account Google reali e refresh dopo riaccesso |
-| Sessione scaduta mentre si invia una richiesta | Test browser: ritorno allo stesso ordine con bozza conservata | Browser mobili e cancellazione del login Google reale |
+| Sessione scaduta durante richiesta o sondaggio | Browser: ritorno con bozza; cambio account/gruppo e conflitto con una scelta altrui | Login Google reale e dispositivi fisici |
 | Recensione, storico personale, ritiro e statistiche | Dominio e browser per il percorso principale | Matrice completa permessi/filtri/storico con molti dati |
 | Anteprima menu e fallback | Parser sintetico, ricevute firmate e consultazione pubblica separata | Stabilità della fonte, condizioni applicabili e CPU su staging |
 | Sheets: numeri, stringhe letterali, retry, file estraneo, esito incerto | Adapter D1 e API Google simulate | Permessi Drive/Sheets reali, cambio file durante invio, crash e risposte tardive |
@@ -82,12 +82,9 @@ Non sono implementati acquisto, pagamento, caricamento foto o un catalogo univer
 | P0, prima della produzione | Configurazione remota e privacy non completate; nessuna prova di Google reale o CPU Free | Completare il collaudo di staging e il gate di rilascio della fase A |
 | P1, prima di aumentare l'uso | `Repository.load` carica l'intero aggregato e `GroupView` invia tutto lo storico; il polling ripete questo lavoro. La paginazione visiva non limita i dati trasferiti | Separare stato corrente e pagine di storico, interrogazioni indicizzate e aggregati SQL |
 | P1 | Sheets ricostruisce tutto il riepilogo. Il costo cresce con ordini e recensioni; un esito incerto richiede intervento tecnico | Misurare il volume e, se necessario, introdurre proiezioni incrementali mantenendo serializzazione e riconciliazione |
-| P1 | Le ricevute tecniche possono duplicare contenuti dei risultati, inclusi dati del sondaggio. Non esiste ancora una retention completa approvata | Minimizzare i risultati persistiti e definire cancellazione coerente fra DB, export e backup |
+| P1 | Le nuove ricevute tecniche referenziano le entità; le vecchie restano leggibili e possono contenere copie. Non esiste una retention approvata | Definire cancellazione coerente fra entità, ricevute, export e backup prima di eliminare dati |
 | P1 condizionale | Inviti per account Google con email esterna non autorevole sono rifiutati | Aggiungere una verifica dell'indirizzo prima di aprire questo caso d'uso |
-| P1 | Le bozze delle proposte/sondaggi non hanno il recupero completo già presente per la richiesta personale | Conservare in memoria per account/gruppo e gestire riaccesso, cambio gruppo e conflitti |
 | P2 | Sorgenti e componenti hanno sezioni molto compatte; ci sono tabelle residue non usate (`avatar_orphans`, `sheet_projection_rows`) | Formattazione mirata e migrazione di pulizia dopo verifica che siano vuote e senza riferimenti |
-| P2 | Il successivo assegnatario nel dialogo di passaggio non è sempre nominato quando inizia il giro seguente | Calcolare l'anteprima con la stessa sequenza effettiva usata da `openNext` |
-| P2 | Lo stato del collegamento nella guida dipende anche dal caricamento asincrono del gruppo | Aggiornare la checklist al cambio del gruppo e del ruolo, con risposte tardive ignorate |
 
 Il backup applicativo ha un limite esplicito di 1 MB/2.000 record. Non è cifrato dal formato, non è un backup automatico e non sostituisce D1 Time Travel. Se si perde l'accesso al creatore prima di avere un file esportato, rimane necessario il recupero tecnico autorizzato dell'infrastruttura.
 
@@ -138,3 +135,30 @@ Il backup applicativo ha un limite esplicito di 1 MB/2.000 record. Non è cifrat
 4. Ripetere solo i controlli coinvolti dalle modifiche, poi il gate completo del rilascio e il tutorial. Aggiornare questo audit chiudendo i punti con prove verificabili.
 
 **Accettazione:** guida tecnica e codice concordano, una sola pipeline di deploy, procedure di recupero provate e responsabile operativo identificato.
+
+## 7. Esecuzione locale delle attività residue — 4 dicembre 2026
+
+| Attività | Esito e prova |
+| --- | --- |
+| B1 — Bozze scelta/sondaggio | Completata: memoria per account/gruppo, ritorno da Aiuto e riaccesso, esclusione delle bozze di un altro account, invalidazione dopo scelta concorrente. Le risposte e i 401 tardivi della vecchia sessione non aggiornano quella nuova. Nessun dato del modulo in localStorage. |
+| B2 — FAQ e messaggi | Completata nelle cinque lingue: ricerca anche nei problemi frequenti, azioni contestuali, limite email esterne spiegato, scadenze e permessi descritti. |
+| B3 — Rotazione e checklist | Completata: anteprima riusa `openNext` anche al cambio giro; etichette specifiche dei sottogruppi; checklist attende il gruppo e ignora risposte vecchie; dettaglio dell’ordine segnala il recupero tardivo. |
+| B4 — Suggerimenti locali | Completata: ricerca normalizzata nel comune selezionato, massimo 12 risultati, selezione esplicita dell’identità del locale. Test HTTP di isolamento e filiali omonime, test browser di riuso senza duplicazione. |
+| B5 — Email esterne | Rifiuto sicuro attivo e spiegato. Serve la scelta esplicita del servizio/modalità di verifica prima di implementare invio e consumo dei codici. |
+| B6 — Flussi e accessibilità | Test browser per amministrazione, account/gruppi, tastiera e caricamenti asincroni; matrice touch esistente. Contrasti dei token nei due temi e reflow con testo 200% verificati. Non sostituiscono lettore di schermo, zoom reale e dispositivi fisici. |
+| C2 — Job | Migrazione `0002_job_indexes.sql`, senza cambiare la prima: indici di stato turno, scadenza sondaggio e outbox pronta. Piano SQLite dell’outbox verificato; processori limitati come prima. Misure remote ed equità dell’arretrato ancora da completare. |
+| C4 — Ricevute minime | Per nuove creazioni ordine/richiesta/recensione/sondaggio si conserva un riferimento anziché una copia del contenuto. I replay ricostruiscono l’ack originario anche dopo ritiro e risoluzione tardiva. Nessuna cancellazione automatica introdotta. |
+| D2 — Regole condivise | Anteprima e apertura reale del giro usano la stessa funzione; scadenze restano verificate al commit. |
+| D3 — Diagnosi | Log con request ID, durata, stato HTTP, metodo e categoria di endpoint. Nessun ID di gruppo, URL completo, query, piatto, nota o token. Responsabile e allarmi remoti da configurare. |
+| D4 — Pipeline | Migrazioni locali testate tutte in ordine. Catture tutorial con animazioni disabilitate; un solo retry per crash nativo Windows del renderer, errori applicativi ancora bloccanti. |
+
+### Attività che rimangono aperte
+
+1. **A, produzione e Android:** configurazioni, prove Google/Sheets/Cloudflare reali, Time Travel, misure Free, firma e dispositivo Android. Richiedono infrastruttura o dati effettivi del responsabile.
+2. **C1, storico e aggregato:** `Repository.load` continua a caricare l’aggregato; la paginazione attuale non limita quel lavoro. Separazione stato corrente/storico e cursori stabili non sono dichiarati completati. La fase C prevede prima una baseline e un volume concordato nella fase A.
+3. **C2/C3, arretrato e Sheets:** indici e limiti per esecuzione sono predisposti; occorrono baseline di Cron e batch Google prima di scegliere equità/backoff o proiezioni incrementali. Non è stato rimosso il blocco degli invii incerti.
+4. **C4/C5, ciclo di vita e grandi backup:** definire conservazione e cancellazione, inclusi riferimenti delle ricevute e outbox pendenti; poi collaudare export a parti sul volume necessario. Il limite MVP non è stato aumentato.
+5. **B5 e B6:** decisione sul supporto email esterne; lettore di schermo, browser/dispositivi reali e revisione madrelingua.
+6. **D1:** la rimozione delle tabelle residue richiede verifica che siano vuote nell’ambiente da migrare. Non sono state eliminate alla cieca; la pulizia si farà con una migrazione successiva, senza riscrivere lo schema iniziale.
+
+Questi punti restano nel piano: le prove locali non completano le fasi dipendenti da staging o decisioni del titolare.

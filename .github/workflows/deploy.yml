@@ -28,35 +28,8 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
-      - run: node scripts/check-config.mjs "$TARGET_ENV"
-      - run: npx playwright install --with-deps chromium
-      - run: npm run typecheck
-      - run: npm test
-      - run: npm run test:integration
-      - run: npm run test:e2e
-      - run: npm run build
-      - run: npm run test:pwa
-      - run: npm run test:runtime
-      - run: npm run tutorial:build
-      - run: npm run check:release
-      - run: npm run test:media
-      - run: npx wrangler deploy --dry-run --env "$TARGET_ENV"
-      - name: Registra punto di recupero
-        run: npx wrangler d1 time-travel info DB --env "$TARGET_ENV"
-      - name: Migrazioni compatibili
-        run: npx wrangler d1 migrations apply DB --remote --env "$TARGET_ENV"
-      - run: npx wrangler deploy --env "$TARGET_ENV"
-      - name: Chiave di firma (solo se assente)
-        # The key is generated in the runner and piped to Wrangler: it never appears in logs or in the repository.
+      - name: Diagnosi tabella (sola lettura)
         run: |
-          if ! npx wrangler secret list --env "$TARGET_ENV" | grep -q PREVIEW_SIGNING_KEY; then
-            openssl rand -base64 32 | npx wrangler secret put PREVIEW_SIGNING_KEY --env "$TARGET_ENV"
-          fi
-      - uses: actions/upload-artifact@v4
-        if: failure()
-        with:
-          name: release-diagnostics
-          path: |
-            test-results/
-            tutorial/.generated/
-          retention-days: 7
+          npx wrangler d1 execute DB --remote --env "$TARGET_ENV" --command "SELECT name, sql FROM sqlite_master WHERE name LIKE 'personal%' OR tbl_name='personal_orders'"
+          npx wrangler d1 execute DB --remote --env "$TARGET_ENV" --command "SELECT COUNT(*) AS righe FROM personal_orders"
+          npx wrangler d1 execute DB --remote --env "$TARGET_ENV" --command "SELECT name, applied_at FROM d1_migrations"

@@ -17,7 +17,7 @@ async function select(event:Event){backup.value=null;filename.value='';await run
 });}
 async function restore(){if(!confirm(t('importConfirm',{name:name.value})))return;await run(async()=>{
   const result=await api('/groups/import','POST',{name:name.value,backup:backup.value});
-  activeId.value=result.id;backup.value=null;await refresh();notice.value=t('importedGroup');await router.push('/app/gruppo');
+  activeId.value=result.id;backup.value=null;await refresh();await router.push('/app/gruppo');notice.value=t('importedGroup');
 });}
 </script>
 <template>

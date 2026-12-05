@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import {ref,computed,watch,nextTick} from 'vue';import {useRoute} from 'vue-router';import {t,date,money,plural,language} from '../i18n.ts';import {api,run,busy,notice} from '../state.ts';import {localDate} from '../../../../packages/contracts/src/index.ts';import type {SummaryItem} from '../../../../packages/contracts/src/models.ts';import PersonalOrder from '../components/PersonalOrder.vue';
-const today=localDate(Date.now()),query=useRoute().query,opened=String(query.mese??''),start=/^\d{4}-\d\d$/.test(opened)?opened:today.slice(0,7);
+import {ref,computed,watch,nextTick} from 'vue';import {useRoute,useRouter} from 'vue-router';import {t,date,money,plural,language} from '../i18n.ts';import {api,run,busy,notice} from '../state.ts';import {localDate} from '../../../../packages/contracts/src/index.ts';import type {SummaryItem} from '../../../../packages/contracts/src/models.ts';import PersonalOrder from '../components/PersonalOrder.vue';
+const today=localDate(Date.now()),query=useRoute().query,router=useRouter(),opened=String(query.mese??''),start=/^\d{4}-\d\d$/.test(opened)?opened:today.slice(0,7);
 const period=ref('month'),month=ref(start.slice(5)),year=ref(start.slice(0,4)),from=ref(''),to=ref(''),together=ref(false),adding=ref(query.nuovo==='1'),editing=ref<SummaryItem>(),formEl=ref<InstanceType<typeof PersonalOrder>>(),openButton=ref<HTMLButtonElement>(),items=ref<SummaryItem[]>([]),state=ref<'loading'|'ok'|'error'>('loading');
 const months=computed(()=>Array.from({length:12},(_,i)=>({value:String(i+1).padStart(2,'0'),name:new Intl.DateTimeFormat(language.value,{month:'long',timeZone:'UTC'}).format(Date.UTC(2026,i,1)).replace(/^./,c=>c.toUpperCase())})));
 // null: the filter is incomplete or inverted, so nothing is asked to the server. Dates are YYYY-MM-DD strings, so '-31' closes every month in a string comparison.
@@ -10,7 +10,7 @@ watch(range,load,{immediate:true});
 const sum=(list:SummaryItem[])=>list.reduce((n,i)=>n+i.priceCents,0),splittable=computed(()=>new Set(items.value.map(i=>i.groupId??'')).size>1),flat=computed(()=>together.value&&splittable.value);
 const sections=computed(()=>{if(flat.value)return [{key:'all',title:'',items:items.value}];const map=new Map<string,{key:string;title:string;items:SummaryItem[]}>();for(const i of items.value){const key=i.groupId??'personal';if(!map.has(key))map.set(key,{key,title:i.groupName??t('personalSection'),items:[]});map.get(key)!.items.push(i);}return [...map.values()];});
 async function remove(i:SummaryItem){if(confirm(t('deletePersonalConfirm')))await run(async()=>{await api(`/me/orders/${i.id}`,'DELETE');await load();});}
-function close(){adding.value=false;editing.value=undefined;nextTick(()=>openButton.value?.focus());}
+function close(){if(query.nuovo)router.replace({query:{...query,nuovo:undefined}});adding.value=false;editing.value=undefined;nextTick(()=>openButton.value?.focus());}
 // The form opens far from the row that asked for it: bring it into view, move the focus there and drop the confirmation of the previous action.
 watch([adding,editing],async()=>{if(!adding.value&&!editing.value)return;notice.value='';await nextTick();const el=formEl.value?.$el as HTMLElement|undefined;el?.focus({preventScroll:true});el?.scrollIntoView({block:'start'});},{immediate:true});
 // The saved order must be visible: if its date falls outside the current filter, show its month.

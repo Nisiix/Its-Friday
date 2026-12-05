@@ -14,6 +14,12 @@ export function eligible(s: GroupState, mode = s.group.rotationMode): string[] {
 function rotationEligible(s: GroupState, mode: string): string[] { return mode === 'user' ? s.members.filter(m => m.active).map(m => m.id).sort() : s.subgroups.filter(g => g.active && s.members.some(m => m.active && m.subgroupId === g.id)).map(g => g.id).sort(); }
 const label = (s: GroupState, mode: string, uid: string) => (mode === 'user' ? s.members.find(m => m.id === uid)?.name : s.subgroups.find(g => g.id === uid)?.name) ?? uid;
 export function canPropose(s: GroupState, uid: string): boolean { const m = member(s, uid), t = current(s); return !!t && (t.mode === 'user' ? t.assigneeId === uid : t.assigneeId === m.subgroupId); }
+export function nextAssignee(s: GroupState, now: number): string | null {
+  if (!current(s)) return null;
+  const preview = {...s,group:{...s.group},rounds:[...s.rounds],turns:[...s.turns]};
+  openNext(preview, now);
+  return current(preview)?.assigneeName ?? null;
+}
 function openNext(s: GroupState, now: number): void {
   let t = current(s), round = s.rounds.find(r => r.id === t?.roundId), position = (t?.position ?? -1) + 1;
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -54,7 +60,7 @@ function finalizePoll(s: GroupState, poll: Poll, now: number) {
   const max = Math.max(...poll.counts), winners = poll.counts.flatMap((n, i) => n === max ? [i] : []);
   if (!max || winners.length > 1) { poll.state = 'decision'; return; }
   const order = publish(s, s.members.find(m => m.id === poll.authorId)!, poll.options[winners[0]].venue, poll.mealDate, poll.cutoffAt, Date.parse(poll.voteCutoffAt), poll.id, true);
-  poll.state = 'resolved'; poll.orderId = order.id; poll.resolution = 'majority';
+  poll.recoveredLate = now >= Date.parse(poll.cutoffAt); poll.state = 'resolved'; poll.orderId = order.id; poll.resolution = 'majority';
 }
 export function advance(s: GroupState, now: number): void {
   if (!s.group.started) return;
@@ -149,7 +155,7 @@ export function command(s: GroupState, uid: string, action: string, p: Record<st
     case 'resolve': {
       const poll = s.polls.find(v => v.id === p.pollId) ?? fail('NOT_FOUND', 404); if (poll.authorId !== uid) fail('FORBIDDEN', 403); if (poll.state !== 'decision' || t?.pollId !== poll.id) fail('POLL_CLOSED', 409);
       const option = poll.options.find(v => v.id === p.optionId) ?? fail('INVALID_OPTION'), max = Math.max(...poll.counts); if (max && poll.counts[poll.options.indexOf(option)] !== max) fail('INVALID_OPTION');
-      if (now >= Date.parse(poll.cutoffAt)) { poll.mealDate = validateMealDate(p.mealDate); poll.cutoffAt = validateCutoff(p.cutoffAt, poll.mealDate, now); }
+      if (now >= Date.parse(poll.cutoffAt)) { poll.recoveredLate = true; poll.mealDate = validateMealDate(p.mealDate); poll.cutoffAt = validateCutoff(p.cutoffAt, poll.mealDate, now); }
       const o = publish(s, m, option.venue, poll.mealDate, poll.cutoffAt, now, poll.id); poll.state = 'resolved'; poll.orderId = o.id; poll.resolution = max ? 'author_tie' : 'author_zero'; return o;
     }
     case 'cancelPoll': {
@@ -163,11 +169,11 @@ export function command(s: GroupState, uid: string, action: string, p: Record<st
 }
 export function orderDetail(s: GroupState, o: Order, uid: string, now: number): OrderDetail {
   const reviews = s.reviews.filter(r => r.orderId === o.id), meals = s.mealRequests.filter(r => r.orderId === o.id && r.state === 'valid');
-  return { ...o, reviews, reviewCount: reviews.length, average: reviewAverage(reviews), participantCount: meals.length, totalCents: meals.reduce((n, r) => n + r.priceCents, 0), myMealRequest: s.mealRequests.find(r => r.orderId === o.id && r.authorId === uid) ?? null, myReview: reviews.find(r => r.authorId === uid) ?? null, collectionOpen: o.state === 'active' && current(s)?.activeOrderId === o.id && now < Date.parse(o.cutoffAt) };
+  return { ...o, pollRecoveredLate:!!s.polls.find(p=>p.id===o.pollId)?.recoveredLate, reviews, reviewCount: reviews.length, average: reviewAverage(reviews), participantCount: meals.length, totalCents: meals.reduce((n, r) => n + r.priceCents, 0), myMealRequest: s.mealRequests.find(r => r.orderId === o.id && r.authorId === uid) ?? null, myReview: reviews.find(r => r.authorId === uid) ?? null, collectionOpen: o.state === 'active' && current(s)?.activeOrderId === o.id && now < Date.parse(o.cutoffAt) };
 }
 export function view(s: GroupState, uid: string, now: number): Omit<GroupView, 'progress'> {
-  const m = member(s, uid), t = current(s), poll = s.polls.find(p => p.id === t?.pollId), round = s.rounds.find(r => r.id === t?.roundId), next = round?.sequence.slice((t?.position ?? 0) + 1).find(x => eligible(s, round.mode).includes(x));
+  const m = member(s, uid), t = current(s), poll = s.polls.find(p => p.id === t?.pollId);
   const publicPoll = poll ? { ...poll, myVote: s.pollVotes.find(v => v.pollId === poll.id && v.authorId === uid)?.optionId ?? null, canVote: poll.eligible.includes(uid) && (!poll.subgroupId || m.subgroupId === poll.subgroupId) } : null;
   if (publicPoll) delete (publicPoll as Partial<Poll>).eligible;
-  return { group: s.group, members: s.members.filter(m => m.active), subgroups: s.subgroups, turn: t ?? null, nextAssignee: next && round ? label(s, round.mode, next) : null, poll: publicPoll, currentOrder: (o => o ? orderDetail(s, o, uid, now) : null)(s.orders.find(o => o.id === t?.activeOrderId)), canPropose: !!t && t.status === 'waiting' && canPropose(s, uid), canPass: !!t && t.status === 'waiting' && eligible(s, t.mode).some(x => x !== t.assigneeId) && ((t.mode === 'user' && t.assigneeId === uid) || (s.group.creatorId === uid && s.group.allowTurnPass)), isAdmin: m.role === 'admin', isCreator: s.group.creatorId === uid, serverTime: iso(now) };
+  return { group: s.group, members: s.members.filter(m => m.active), subgroups: s.subgroups, turn: t ?? null, nextAssignee: nextAssignee(s, now), poll: publicPoll, currentOrder: (o => o ? orderDetail(s, o, uid, now) : null)(s.orders.find(o => o.id === t?.activeOrderId)), canPropose: !!t && t.status === 'waiting' && canPropose(s, uid), canPass: !!t && t.status === 'waiting' && eligible(s, t.mode).some(x => x !== t.assigneeId) && ((t.mode === 'user' && t.assigneeId === uid) || (s.group.creatorId === uid && s.group.allowTurnPass)), isAdmin: m.role === 'admin', isCreator: s.group.creatorId === uid, serverTime: iso(now) };
 }

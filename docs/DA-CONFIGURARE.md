@@ -51,7 +51,7 @@ Definire anche chi gestisce le richieste sui dati, conservazione dei registri e 
 
 ## 5. Repository, CI e staging
 
-1. Scegliere/creare il repository del progetto e caricare il sorgente con il lockfile. La cartella locale non è ancora un repository Git pubblicato.
+1. Il repository è [Nisiix/Its-Friday](https://github.com/Nisiix/Its-Friday), ramo `main`; il primo sorgente con lockfile è pubblicato. Caricare il nuovo candidato verificato prima del rilascio.
 2. In GitHub creare gli environment `staging` e `production`. Configurare per ciascuno `CLOUDFLARE_API_TOKEN` come secret e `CLOUDFLARE_ACCOUNT_ID` come variabile. Il token deve essere limitato all'account e ai permessi Workers/D1 necessari.
 3. Lasciare i secrets runtime Google in Cloudflare. Non renderli disponibili alle pull request. Non aggiungere un secondo canale di deploy concorrente con Workers Builds.
 4. Eseguire `npm run check:config -- staging`, poi il workflow manuale **Rilascio Cloudflare** per staging sul commit candidato.

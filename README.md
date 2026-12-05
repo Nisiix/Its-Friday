@@ -14,6 +14,8 @@ La piattaforma è implementata e verificata localmente; non è ancora distribuit
 - Avatar Google verificato oppure predefinito, senza upload o storage immagini. Interfaccia in cinque lingue, temi chiaro/scuro e layout mobile.
 - PWA installabile, pagina offline senza cache dei dati personali e progetto Android TWA per Play Store. La compilazione Android richiede ancora identità, SDK e firma effettivi.
 - Selettore del gruppo in **Impostazioni → Città**, menu a sinistra e profilo come ultima voce a destra.
+- **Aiuto** sotto Impostazioni, con checklist per ruolo e FAQ ricercabili. Bozze di scelta/sondaggio in memoria separate per account e gruppo; ripresa dopo riaccesso e abbandono delle bozze non più valide.
+- Suggerimenti dei locali già usati nel comune selezionato, con riuso esplicito della filiale. Ricevute tecniche minime, indici dei job e log senza contenuti personali.
 - Dataset ISTAT versionato; anteprima Just Eat con inserimento manuale quando la fonte non è disponibile.
 - Tutorial di 45 secondi in dieci varianti lingua/tema, generato dalla build effettiva; controlli e workflow di rilascio Cloudflare.
 

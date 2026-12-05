@@ -76,11 +76,12 @@ for(const [who,line,amount,name] of [['b','Hai pagato per 2 richieste · la tua 
   await fits(page);await page.getByText(line,{exact:true}).scrollIntoViewIfNeeded();await shot(page,name);
  });
 
+// On a phone the landing keeps theme and language in its side menu: they are chosen at desktop width, then the page shrinks to 320 px.
 test('the venue chooser changes who pays from the order page after the deadline, on 320 px and in the dark theme',async({page,request})=>{
  const order=await publishPaidByMarco(request);
  await request.post('http://127.0.0.1:8787/__fixture/time',{data:{now:Date.parse('2026-12-04T15:00:00Z')}});
  await page.clock.setFixedTime(new Date('2026-12-04T15:00:00Z'));
- await page.setViewportSize({width:320,height:740});await google(page);await page.goto('/#/accedi');await setTheme(page,'dark');await page.getByRole('button',{name:'Accedi con Google',exact:true}).click();await page.waitForURL(/#\/app/);await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
+ await google(page);await page.goto('/#/accedi');await setTheme(page,'dark');await page.getByRole('button',{name:'Accedi con Google',exact:true}).click();await page.waitForURL(/#\/app/);await page.setViewportSize({width:320,height:740});await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
  await page.goto(`/#/gruppi/${seed.groupId}/ordini/${order.id}`);
  await expect(page.getByText('Chi paga: Marco Bianchi, per tutti',{exact:true})).toBeVisible();
  await page.getByRole('button',{name:'Cambia chi paga',exact:true}).click();
@@ -93,8 +94,8 @@ test('the venue chooser changes who pays from the order page after the deadline,
 
 test('German, 320 px: the «Wer zahlt» choice and the order line fit without horizontal scrolling',async({page,request})=>{
  const order=await publishPaidByMarco(request);
- await page.setViewportSize({width:320,height:740});await google(page,'b');await page.goto('/#/accedi');await selectLanguage(page,'de');
- await page.getByRole('button',{name:'Accedi con Google',exact:true}).click();await page.waitForURL(/#\/app/);
+ await google(page,'b');await page.goto('/#/accedi');await selectLanguage(page,'de');
+ await page.getByRole('button',{name:'Accedi con Google',exact:true}).click();await page.waitForURL(/#\/app/);await page.setViewportSize({width:320,height:740});
  await page.goto(`/#/gruppi/${seed.groupId}/ordini/${order.id}`);
  await expect(page.getByText('Wer zahlt: Du, für alle',{exact:true})).toBeVisible();
  await expect(page.getByRole('checkbox',{name:/hat dir das Geld zurückgegeben$/})).toHaveCount(1);await fits(page);

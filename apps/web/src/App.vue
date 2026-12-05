@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import {onMounted,onUnmounted,watch,nextTick} from 'vue';import {online} from './pwa.ts';
 import {t} from './i18n.ts';
-import LanguagePicker from './components/LanguagePicker.vue';import ThemeToggle from './components/ThemeToggle.vue';import TownPicker from './components/TownPicker.vue';
-import {activeId,profile,token,bootstrap,error,notice,loadGroup} from './state.ts';
+import LanguagePicker from './components/LanguagePicker.vue';import ThemeToggle from './components/ThemeToggle.vue';import TownPicker from './components/TownPicker.vue';import PublicMenu from './components/PublicMenu.vue';
+import {activeId,profile,token,bootstrap,error,notice,loadGroup} from './state.ts';import {useLandingSections,goToSection} from './landing.ts';
 let timer:ReturnType<typeof setInterval>;
 onMounted(()=>{bootstrap().catch(()=>{});timer=setInterval(()=>{if(token.value&&activeId.value)loadGroup().catch(()=>{});},30000);document.addEventListener('visibilitychange',visible);});
 onUnmounted(()=>{clearInterval(timer);document.removeEventListener('visibilitychange',visible);});
@@ -16,6 +16,7 @@ const pages=[
  {to:'/app/impostazioni',label:'settings',icon:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>'},
  {to:'/app/guida',label:'guide',icon:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 1-1 1.7"/><path d="M12 17h.01"/>'},
 ];
+const landingSections=useLandingSections();
 function visible(){if(!document.hidden&&token.value)loadGroup().catch(()=>{});}
 </script>
 <template>
@@ -24,11 +25,14 @@ function visible(){if(!document.hidden&&token.value)loadGroup().catch(()=>{});}
   <TownPicker v-if="token" class="topbar-side"/>
   <!-- On a phone the town takes the place of the brand once signed in. -->
   <RouterLink class="brand" :class="{'wide-only':token}" :to="token?'/app':'/'">It's Friday<span class="brand-dot" aria-hidden="true">●</span></RouterLink>
+  <!-- Signed out, the landing sections: here on a wide screen, in the side menu of PublicMenu up to 1150px. -->
+  <nav v-if="!token" class="public-links header-wide" :aria-label="t('publicNav')"><RouterLink v-for="s in landingSections" :key="s.id" :to="{path:'/',hash:`#${s.id}`}" @click="goToSection(s.id)">{{t(s.label)}}</RouterLink></nav>
   <div class="topbar-side topbar-tools">
    <!-- Signed in, the theme is chosen in Settings: here it is offered only before the login. -->
-   <ThemeToggle v-if="!token"/>
-   <LanguagePicker/>
-   <RouterLink v-if="!token" class="button primary login-link" to="/accedi"><span class="login-long">{{t('login')}}</span><span class="login-short">{{t('loginShort')}}</span></RouterLink>
+   <ThemeToggle v-if="!token" class="header-wide"/>
+   <LanguagePicker :class="{'header-wide':!token}"/>
+   <RouterLink v-if="!token" class="button primary login-link" to="/accedi">{{t('loginShort')}}</RouterLink>
+   <PublicMenu v-if="!token"/>
    <RouterLink v-else to="/app/impostazioni" class="avatar-link" :aria-label="t('profile')"><img :src="profile?.avatarUrl||'/avatar.svg'" alt="" referrerpolicy="no-referrer" @error="profile!.avatarUrl=''"/></RouterLink>
   </div>
  </header>

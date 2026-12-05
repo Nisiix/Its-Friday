@@ -9,10 +9,10 @@ test('language uses a visible flag and two letters, supports keyboard and closes
 });
 test('theme is a switch, follows the device at first and keeps an explicit choice',async({page})=>{
   await page.emulateMedia({colorScheme:'light'});await page.goto('/');
-  const control=page.getByRole('switch',{name:'Tema scuro',exact:true});await expect(control).toHaveAttribute('aria-checked','false');await expect(page.locator('.theme-glyph')).toHaveAttribute('data-icon','sun');
-  await page.emulateMedia({colorScheme:'dark'});await expect(control).toHaveAttribute('aria-checked','true');await expect(page.locator('.theme-glyph')).toHaveAttribute('data-icon','moon');
+  const control=page.getByRole('switch',{name:'Tema scuro',exact:true});await expect(control).toHaveAttribute('aria-checked','false');await expect(page.locator('.theme-glyph').filter({visible:true})).toHaveAttribute('data-icon','sun');
+  await page.emulateMedia({colorScheme:'dark'});await expect(control).toHaveAttribute('aria-checked','true');await expect(page.locator('.theme-glyph').filter({visible:true})).toHaveAttribute('data-icon','moon');
   await control.click();await expect(page.locator('html')).toHaveAttribute('data-theme','light');await page.emulateMedia({colorScheme:'light'});await page.emulateMedia({colorScheme:'dark'});await expect(page.locator('html')).toHaveAttribute('data-theme','light');
   await page.reload();await expect(control).toHaveAttribute('aria-checked','false');
-  await control.press('Space');await expect(page.locator('html')).toHaveAttribute('data-theme','dark');await expect(page.locator('.theme-glyph')).toHaveAttribute('data-icon','moon');
+  await control.press('Space');await expect(page.locator('html')).toHaveAttribute('data-theme','dark');await expect(page.locator('.theme-glyph').filter({visible:true})).toHaveAttribute('data-icon','moon');
   await page.screenshot({path:test.info().outputPath('compact-header.png')});
 });

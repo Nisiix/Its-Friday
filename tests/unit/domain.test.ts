@@ -55,3 +55,15 @@ test('switching to admin mode hands a waiting turn to the creator, and back to t
  command(s,'a','configure',{orderMode:'admin'},start);assert.equal(current(s)?.assigneeId,'a');assert.deepEqual(s.group.sequence,['a','b','c']);
  command(s,'a','configure',{orderMode:'random'},start);publish(s);advance(s,Date.parse('2026-12-07T11:00:01Z'));assert.equal(current(s)?.assigneeId,'a');
 });
+test('who pays: a poll keeps its choice until the winning order, and a departed payer is not proposed again',()=>{
+ const s=state();
+ assert.throws(()=>command(s,'a','poll',{turnId:current(s)!.id,options:[venue,{...venue,name:'Due'}],voteCutoffAt:'2026-12-07T10:30:00Z',cutoffAt:'2026-12-07T11:00:00Z',mealDate:'2026-12-08',payment:{mode:'one'}},start),{message:'INVALID_PAYER'});
+ assert.throws(()=>command(s,'a','poll',{turnId:current(s)!.id,options:[venue,{...venue,name:'Due'}],voteCutoffAt:'2026-12-07T10:30:00Z',cutoffAt:'2026-12-07T11:00:00Z',mealDate:'2026-12-08',payment:{mode:'all'}},start),{message:'INVALID_INPUT'});
+ const p=command(s,'a','poll',{turnId:current(s)!.id,options:[venue,{...venue,name:'Due'}],voteCutoffAt:'2026-12-07T10:30:00Z',cutoffAt:'2026-12-07T11:00:00Z',mealDate:'2026-12-08',payment:{mode:'one',payerId:'c',payerName:'Altro nome'}},start) as any;
+ assert.deepEqual(p.payment,{mode:'one',payerId:'c',payerName:'C'});
+ command(s,'b','vote',{pollId:p.id,optionId:p.options[1].id},start);advance(s,start+1800001);
+ assert.deepEqual(s.orders[0].payment,{mode:'one',payerId:'c',payerName:'C'});assert.deepEqual(s.group.payment,s.orders[0].payment);
+ assert.ok(view(s,'c',start+1800001).currentOrder?.mealRequests);assert.equal(view(s,'b',start+1800001).currentOrder?.mealRequests,undefined);
+ command(s,'a','member',{id:'c',active:false},start+1800001);
+ advance(s,start+3600001);assert.equal(publish(s,current(s)!.assigneeId,'2026-12-08T11:00:00Z').payment.mode,'each');
+});

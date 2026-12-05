@@ -24,18 +24,28 @@ export async function addPersonal(db: D1Database, uid: string, key: string, inpu
   return row ? JSON.parse(row.body) : fail('IDEMPOTENCY_CONFLICT', 409);
 }
 
+/** What a group order counts in the person's total, by who paid (see SummaryItem). */
+function spend(r: Record<string, unknown>, uid: string): Pick<SummaryItem, 'priceCents' | 'shareCents' | 'payerName' | 'paidForCount'> {
+  const own = Number(r.priceCents ?? 0);
+  if (r.mode !== 'one') return { priceCents: own };
+  return r.payerId === uid ? { priceCents: Number(r.totalCents), shareCents: own, paidForCount: Number(r.requests) } : { priceCents: 0, shareCents: own, payerName: String(r.payerName) };
+}
+
 // Former members keep their own spending here; `active` only tells the client whether the group is still reachable.
 // shortcut: at most 1000 rows per kind in one period; add a cursor if someone exceeds it.
 export async function summary(db: D1Database, uid: string, params: URLSearchParams): Promise<{ items: SummaryItem[] }> {
   const from = params.get('from') ?? '0000-01-01', to = params.get('to') ?? '9999-12-31';
   if (!DAY.test(from) || !DAY.test(to)) fail('INVALID_INPUT');
   const personal = await db.prepare('SELECT body FROM personal_orders WHERE user_id=? AND meal_date BETWEEN ? AND ? ORDER BY meal_date DESC LIMIT 1000').bind(uid, from, to).all<{ body: string }>();
-  const group = await db.prepare(`SELECT o.group_id AS groupId,mb.active AS active,json_extract(g.body,'$.name') AS groupName,o.id AS orderId,json_extract(o.body,'$.mealDate') AS mealDate,json_extract(o.body,'$.venue') AS venue,json_extract(m.body,'$.itemsText') AS itemsText,json_extract(m.body,'$.priceCents') AS priceCents,(SELECT json_extract(r.body,'$.stars') FROM reviews r WHERE r.group_id=o.group_id AND r.order_id=o.id AND json_extract(r.body,'$.authorId')=?1) AS stars,(SELECT json_extract(r.body,'$.note') FROM reviews r WHERE r.group_id=o.group_id AND r.order_id=o.id AND json_extract(r.body,'$.authorId')=?1) AS note
-    FROM meal_requests m JOIN orders o ON o.group_id=m.group_id AND o.id=m.order_id JOIN groups g ON g.id=o.group_id JOIN members mb ON mb.group_id=o.group_id AND mb.id=?1
-    WHERE json_extract(m.body,'$.authorId')=?1 AND json_extract(m.body,'$.state')='valid' AND json_extract(o.body,'$.state')='active' AND json_extract(o.body,'$.mealDate') BETWEEN ?2 AND ?3 ORDER BY json_extract(o.body,'$.mealDate') DESC LIMIT 1000`).bind(uid, from, to).all<Record<string, unknown>>();
+  // Group orders where the person sent a request or paid for everyone. A valid request is unique per person and order (meal_once).
+  const group = await db.prepare(`SELECT o.group_id AS groupId,mb.active AS active,json_extract(g.body,'$.name') AS groupName,o.id AS orderId,json_extract(o.body,'$.mealDate') AS mealDate,json_extract(o.body,'$.venue') AS venue,json_extract(o.body,'$.payment.mode') AS mode,json_extract(o.body,'$.payment.payerId') AS payerId,json_extract(o.body,'$.payment.payerName') AS payerName,json_extract(m.body,'$.itemsText') AS itemsText,json_extract(m.body,'$.priceCents') AS priceCents,
+    (SELECT count(*) FROM meal_requests a WHERE a.group_id=o.group_id AND a.order_id=o.id AND json_extract(a.body,'$.state')='valid') AS requests,(SELECT coalesce(sum(json_extract(a.body,'$.priceCents')),0) FROM meal_requests a WHERE a.group_id=o.group_id AND a.order_id=o.id AND json_extract(a.body,'$.state')='valid') AS totalCents,
+    (SELECT json_extract(r.body,'$.stars') FROM reviews r WHERE r.group_id=o.group_id AND r.order_id=o.id AND json_extract(r.body,'$.authorId')=?1) AS stars,(SELECT json_extract(r.body,'$.note') FROM reviews r WHERE r.group_id=o.group_id AND r.order_id=o.id AND json_extract(r.body,'$.authorId')=?1) AS note
+    FROM members mb JOIN groups g ON g.id=mb.group_id JOIN orders o ON o.group_id=mb.group_id LEFT JOIN meal_requests m ON m.group_id=o.group_id AND m.order_id=o.id AND json_extract(m.body,'$.authorId')=?1 AND json_extract(m.body,'$.state')='valid'
+    WHERE mb.id=?1 AND json_extract(o.body,'$.state')='active' AND json_extract(o.body,'$.mealDate') BETWEEN ?2 AND ?3 AND (m.id IS NOT NULL OR (json_extract(o.body,'$.payment.mode')='one' AND json_extract(o.body,'$.payment.payerId')=?1)) ORDER BY json_extract(o.body,'$.mealDate') DESC LIMIT 1000`).bind(uid, from, to).all<Record<string, unknown>>();
   const items: SummaryItem[] = [
     ...personal.results.map(r => { const o = JSON.parse(r.body) as PersonalOrder; return { kind: 'personal' as const, id: o.id, mealDate: o.mealDate, venue: o.venue, itemsText: o.itemsText, priceCents: o.priceCents, stars: o.stars, note: o.note }; }),
-    ...group.results.map(r => ({ kind: 'group' as const, id: String(r.orderId), groupId: String(r.groupId), groupName: String(r.groupName), active: r.active === 1, mealDate: String(r.mealDate), venue: JSON.parse(String(r.venue)), itemsText: String(r.itemsText), priceCents: Number(r.priceCents), stars: r.stars == null ? undefined : Number(r.stars), note: r.note == null ? undefined : String(r.note) })),
+    ...group.results.map(r => ({ kind: 'group' as const, id: String(r.orderId), groupId: String(r.groupId), groupName: String(r.groupName), active: r.active === 1, mealDate: String(r.mealDate), venue: JSON.parse(String(r.venue)), itemsText: r.itemsText == null ? '' : String(r.itemsText), stars: r.stars == null ? undefined : Number(r.stars), note: r.note == null ? undefined : String(r.note), ...spend(r, uid) })),
   ];
   return { items: items.sort((a, b) => b.mealDate.localeCompare(a.mealDate)) };
 }

@@ -5,7 +5,7 @@ const handle=createHandler(async r=>r.headers.get('Authorization')==='Bearer b'?
 const send=async(path:string,method='GET',data?:unknown,auth='a',key='test-key')=>handle(new Request(`http://local.test/v1${path}`,{method,headers:{Authorization:`Bearer ${auth}`,'Idempotency-Key':key,...(data?{'Content-Type':'application/json'}:{})},...(data?{body:JSON.stringify(data)}:{})}),env,{waitUntil:()=>{}});
 const made=await send('/groups','POST',{name:'Test'}),g=await made.json() as any;assert.equal(made.status,201);assert.equal((await send(`/groups/${g.id}`,'GET',undefined,'b')).status,404);
 const first=await (await send(`/groups/${g.id}/invites`,'POST',{email:'b@example.it'})).json() as any,second=await(await send(`/groups/${g.id}/invites`,'POST',{email:'b@example.it'})).json() as any;assert.equal(first.token,second.token);
-assert.equal((await send('/me/profile','PATCH',{preferences:['private-token']})).status,422);assert.equal((await send('/me/profile','PATCH',{preferences:['x'.repeat(65000)]})).status,413);
+assert.equal((await send('/me/profile','PATCH',{preferences:['private-token']})).status,422);assert.equal((await send('/me/profile','PATCH',{usage:'boss'})).status,422);assert.equal((await (await send('/me/profile','PATCH',{usage:'individual'})).json()).usage,'individual');assert.equal((await send('/me/profile','PATCH',{preferences:['x'.repeat(65000)]})).status,413);
 assert.equal((await send('/invites/redeem','POST',{token:first.token},'b','redeem-key')).status,200);
 assert.equal((await send(`/groups/${g.id}/backup`,'GET',undefined,'b')).status,403);
 const backup=await (await send(`/groups/${g.id}/backup`)).json() as any;

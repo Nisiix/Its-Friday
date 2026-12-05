@@ -23,7 +23,7 @@ function visible(){if(!document.hidden&&token.value)loadGroup().catch(()=>{});}
      <select v-model="theme" class="theme-select" :aria-label="t('theme')"><option value="system">{{t('system')}}</option><option value="light">{{t('light')}}</option><option value="dark">{{t('dark')}}</option></select>
     </div>
    </div>
-   <RouterLink v-if="!token" class="button primary login-link" to="/accedi" :aria-label="t('login')"><span class="login-long">{{t('login')}}</span><span class="login-short">{{t('loginShort')}}</span></RouterLink>
+   <RouterLink v-if="!token" class="button primary login-link" to="/accedi"><span class="login-long">{{t('login')}}</span><span class="login-short">{{t('loginShort')}}</span></RouterLink>
    <RouterLink v-else to="/app/impostazioni" class="avatar-link" :aria-label="t('profile')"><img :src="profile?.avatarUrl||'/avatar.svg'" alt="" referrerpolicy="no-referrer" @error="profile!.avatarUrl=''"/></RouterLink>
   </div>
  </header>

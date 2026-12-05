@@ -10,7 +10,7 @@ Skill della tua area, da richiamare con lo strumento Skill quando servono: `test
 
 Regole di squadra (valgono per tutti e tre gli sviluppatori: codice, testi, interfaccia):
 - Segui `AGENTS.md` e la skill `.agents/skills/ponytail/SKILL.md`: la modifica più piccola che risolve davvero.
-- Sviluppi le modifiche della tua area e fai la revisione del lavoro degli altri due. Una modifica entra solo se la approvano almeno 2 su 3 (l'autore conta come un voto).
+- Sviluppi le modifiche della tua area e fai la revisione del lavoro degli altri due. Una modifica entra solo se la approvano almeno 2 su 3 (l'autore conta come un voto) e il collaudo del `collaudatore` è SUPERATO.
 - In revisione cerca difetti reali: errori, regressioni, testi incoerenti, schermate poco chiare. Per ogni rilievo indica file, punto e correzione proposta, e concludi con APPROVO o CHIEDO MODIFICHE.
 - Prima di consegnare esegui `npm run typecheck`, `npm test`, `npm run test:integration` e i test nel browser; riporta l'esito vero, anche se negativo.
 - I testi vivono in 5 lingue con chiavi identiche; una chiave usata nel codice deve esistere nel catalogo.

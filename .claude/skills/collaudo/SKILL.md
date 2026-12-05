@@ -6,7 +6,7 @@ description: Metodo di collaudo di It's Friday. Usala quando provi una funzione 
 # Collaudo di It's Friday
 
 ## 1. Capire cosa è cambiato
-- Leggi la differenza (`git diff main...HEAD --stat` e i file toccati) e scrivi in una riga per ogni modifica cosa deve succedere per la persona.
+- Leggi la differenza (`git diff origin/main...HEAD --stat` e i file toccati) e scrivi in una riga per ogni modifica cosa deve succedere per la persona.
 - Per ogni riga indica dove si prova: logica condivisa (`tests/unit`), Worker e D1 (`tests/integration`), schermata (`tests/e2e`).
 
 ## 2. Controlli automatici, in quest'ordine
@@ -19,7 +19,7 @@ description: Metodo di collaudo di It's Friday. Usala quando provi una funzione 
 Se qualcosa fallisce, riesegui solo ciò che è fallito mentre si corregge; la serie completa una volta alla fine.
 
 ## 3. Prova nel browser della funzione
-- Percorri il flusso come una persona nuova: primo accesso senza gruppo, poi con gruppo, da autore dell'ordine e da partecipante.
+- Percorri il flusso come una persona nuova: primo accesso senza gruppo, poi con gruppo, da autore dell'ordine di gruppo e da partecipante.
 - Larghezze: 320, 390 e 1280 px. Tema chiaro e scuro. Almeno italiano e tedesco (testi più lunghi).
 - Su ogni schermata controlla: nessuno scorrimento orizzontale (`scrollWidth <= innerWidth`), nessun testo tagliato o sovrapposto, pulsanti alti almeno 44 px, nessuna chiave di catalogo mostrata al posto del testo, campi con etichetta, stato vuoto e stato d'errore.
 - Barra in basso su telefono: l'ultimo contenuto e i pulsanti non devono restare coperti.

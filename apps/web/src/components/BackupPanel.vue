@@ -21,11 +21,11 @@ async function restore(){if(!confirm(t('importConfirm',{name:name.value})))retur
 });}
 </script>
 <template>
-  <section class="panel backup-settings">
+  <section class="panel">
     <h2>{{t('backup')}}</h2><p>{{t('backupHelp')}}</p>
     <div v-if="group?.isCreator"><h3>{{group.group.name}}</h3><button :disabled="busy" @click="download">{{t('exportBackup')}}</button><p class="muted">{{t('backupPrivate')}}</p></div>
     <h3>{{t('importBackup')}}</h3><p>{{t('importHelp')}}</p>
     <div class="field"><span>{{t('backupFile')}}</span><label class="file-picker"><input class="sr-only" type="file" accept=".json,application/json" :aria-label="t('backupFile')" :disabled="busy" @change="select"><span class="button" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>{{t('chooseFile')}}</span><span class="file-name">{{filename||t('noFile')}}</span></label></div>
-    <form v-if="backup" @submit.prevent="restore"><p class="break-all">{{filename}}</p><label class="field">{{t('newGroupName')}}<input v-model="name" required maxlength="120"></label><button class="primary" :disabled="busy">{{t('importBackup')}}</button></form>
+    <form v-if="backup" @submit.prevent="restore"><p>{{filename}}</p><label class="field">{{t('newGroupName')}}<input v-model="name" required maxlength="120"></label><button class="primary" :disabled="busy">{{t('importBackup')}}</button></form>
   </section>
 </template>

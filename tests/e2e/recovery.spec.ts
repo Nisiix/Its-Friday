@@ -29,17 +29,17 @@ test('an expired session preserves the meal draft and returns to the same order'
   const published=await request.post(`http://127.0.0.1:8787/v1/groups/${gid}/turns/${state.turn.id}/orders`,{headers:{Authorization:'Bearer fixture-a','Idempotency-Key':'draft-expiry-order'},data:{venue:{name:'Locale per ricevuta',municipalityCode:'058091',menuUrl:'https://www.justeat.it/restaurants-prova/menu'},mealDate:'2026-12-04',cutoffAt:'2026-12-04T12:00:00Z'}});
   expect(published.ok()).toBeTruthy();
   await login(page);
-  await page.getByRole('link',{name:'Invia richiesta',exact:true}).click();
-  await page.getByLabel('Cosa ordina',{exact:true}).fill('Margherita e acqua');
+  await page.getByRole('link',{name:'Invia la mia richiesta',exact:true}).click();
+  await page.getByLabel('Cosa vuoi ordinare',{exact:true}).fill('Margherita e acqua');
   await page.getByLabel('Prezzo (€)',{exact:true}).fill('9,50');
   await page.route('**/meal-requests',route=>route.fulfill({status:401,json:{error:{code:'UNAUTHENTICATED'}}}));
-  await page.getByRole('button',{name:'Invia richiesta',exact:true}).click();
+  await page.getByRole('button',{name:'Invia la mia richiesta',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Entra con il tuo account Google'})).toBeVisible();
   await page.unroute('**/meal-requests');
   await page.getByRole('button',{name:'Accedi con Google',exact:true}).click();
-  await expect(page.getByLabel('Cosa ordina',{exact:true})).toHaveValue('Margherita e acqua');
+  await expect(page.getByLabel('Cosa vuoi ordinare',{exact:true})).toHaveValue('Margherita e acqua');
   await expect(page.getByLabel('Prezzo (€)',{exact:true})).toHaveValue('9,50');
-  await page.getByRole('button',{name:'Invia richiesta',exact:true}).click();
+  await page.getByRole('button',{name:'Invia la mia richiesta',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Richiesta inviata',exact:true})).toBeVisible();
 });
 

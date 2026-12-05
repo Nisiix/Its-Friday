@@ -7,7 +7,7 @@ import { identity as googleIdentity, limited, verifyLoginNonce } from './auth.ts
 import { beginVerification, connection, link, syncOne } from './sheets.ts';
 import municipalities from '../../../packages/comuni/comuni.json' with {type:'json'};
 import {BACKUP_MAX_BYTES,exportBackup,importBackup} from './backup.ts';
-import {addPersonal,deletePersonal,summary,updatePersonal,validatePersonal} from './personal.ts';
+import {addPersonal,summary,validatePersonal} from './personal.ts';
 
 const communes=new Map(municipalities.items.map(c=>[c.code,c]));
 const json=(value:unknown,status=200)=>Response.json(value,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
@@ -51,7 +51,6 @@ export function createHandler(verify:typeof googleIdentity=googleIdentity,clockS
       if(path==='/v1/session/google'&&request.method==='POST'){if(verify===googleIdentity)await verifyLoginNonce(request,env,p.nonce);const updated=await repo.updateProfile(uid,{avatarUrl:auth.picture??'',name:auth.name});return json({profile:updated,groups:await repo.listGroups(uid)});}
       if(path==='/v1/me')return json({profile,groups:await repo.listGroups(uid)});
       if(path==='/v1/me/orders'){if(request.method==='GET')return json(await summary(env.DB,uid,url.searchParams));if(request.method==='POST')return json(await addPersonal(env.DB,uid,key(request),validatePersonal(p,communes)),201);}
-      const personal=path.match(/^\/v1\/me\/orders\/([^/]+)$/);if(personal&&request.method==='PUT')return json(await updatePersonal(env.DB,uid,personal[1],validatePersonal(p,communes)));if(personal&&request.method==='DELETE'){await deletePersonal(env.DB,uid,personal[1]);return json({ok:true});}
       if(path==='/v1/me/profile'){
         if(request.method==='GET')return json(profile);
         if(request.method==='PATCH'){

@@ -24,5 +24,5 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
 @media(prefers-reduced-motion:no-preference){.google-cta{transition:box-shadow .15s,background .15s}}
 .summary .filters{flex-wrap:wrap;align-items:flex-end;max-width:none}.summary-total{font-size:1.2em;margin:12px 0 0}.summary-total strong{font-family:'Bricolage Grotesque',sans-serif;font-size:1.6em;margin-inline:6px}.personal-order{max-width:720px}.personal-order .actions{margin-bottom:0}.personal-link{margin:16px 0 0}.group-grid{align-items:start}
 .stars legend{padding:0;font-weight:600}.summary .filters .field,.summary .filters .check{margin:0}.summary .filters .check{min-height:44px}
-.summary-list .order-row>div:last-child{text-align:right}.summary-list .text-button{padding-inline:0;margin-left:14px}
-@media(max-width:720px){.summary .filters{align-items:stretch}.summary-list .order-row>div:last-child{text-align:left;align-items:center}.summary-list .text-button{margin-left:0;padding-inline:8px}}
+.summary-list .order-row>div:last-child{text-align:right}
+@media(max-width:720px){.summary .filters{align-items:stretch}.summary-list .order-row>div:last-child{text-align:left;align-items:center}}

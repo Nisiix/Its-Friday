@@ -13,9 +13,11 @@ test('personal orders are private, idempotent, filtered by date and summed with 
   const first=await send('/me/orders','POST',{...entry,note:'   '},'a','same-key-123');assert.equal(first.status,201);const made=await first.json() as any;assert.equal(made.note,'');
   assert.equal((await (await send('/me/orders','POST',{...entry,note:'   '},'a','same-key-123')).json() as any).id,made.id);
   await send('/me/orders','POST',{...entry,mealDate:'2026-10-02',priceCents:1000});
-  // Edit keeps the id; nobody else can edit or delete it.
-  assert.equal((await send(`/me/orders/${made.id}`,'PUT',{...entry,priceCents:900},'b')).status,404);
-  const edited=await (await send(`/me/orders/${made.id}`,'PUT',{...entry,priceCents:900,note:'Ottima'})).json() as any;assert.deepEqual([edited.id,edited.priceCents,edited.note,edited.createdAt],[made.id,900,'Ottima',made.createdAt]);
+  // A missing name is read from a recognised link; any other link needs the name.
+  const unnamed=await send('/me/orders','POST',{...entry,mealDate:'2020-01-01',venue:{...venue,name:' ',menuUrl:'https://deliveroo.it/it/menu/roma/centro/da-gino'}});assert.equal(unnamed.status,201);assert.equal((await unnamed.json() as any).venue.name,'Da Gino');
+  assert.equal((await send('/me/orders','POST',{...entry,venue:{...venue,name:'',menuUrl:'https://www.trattoria.example.it/menu'}})).status,422);
+  // A registered lunch can be neither edited nor deleted, not even by its owner.
+  assert.equal((await send(`/me/orders/${made.id}`,'PUT',{...entry,priceCents:900})).status,404);assert.equal((await send(`/me/orders/${made.id}`,'DELETE')).status,404);
   // A and B share a group order on 2026-12-04: each sees only their own meal in the summary.
   const g=await (await send('/groups','POST',{name:'Ufficio'})).json() as any;await send(`/groups/${g.id}`,'PATCH',{start:true});
   const invite=await (await send(`/groups/${g.id}/invites`,'POST',{email:'b@example.it'})).json() as any;assert.equal((await send('/invites/redeem','POST',{token:invite.token},'b')).status,200);
@@ -24,7 +26,7 @@ test('personal orders are private, idempotent, filtered by date and summed with 
   assert.equal((await send(`/groups/${g.id}/orders/${o.id}/meal-requests`,'POST',{itemsText:'Insalata',priceCents:600},'b')).status,201);
   assert.equal((await send(`/groups/${g.id}/orders/${o.id}/reviews`,'POST',{stars:5,note:'Puntuale'})).status,201);
   const all=(await (await send('/me/orders')).json() as any).items;
-  assert.deepEqual(all.map((i:any)=>[i.kind,i.priceCents]),[['group',750],['personal',900],['personal',1000]]);assert.deepEqual([all[0].groupName,all[0].active,all[0].stars,all[0].note],['Ufficio',true,5,'Puntuale']);
+  assert.deepEqual(all.map((i:any)=>[i.kind,i.priceCents]),[['group',750],['personal',850],['personal',1000],['personal',850]]);assert.deepEqual([all[0].groupName,all[0].active,all[0].stars,all[0].note],['Ufficio',true,5,'Puntuale']);
   const november=(await (await send('/me/orders?from=2026-11-01&to=2026-11-30')).json() as any).items;assert.deepEqual(november.map((i:any)=>i.id),[made.id]);
   const mineB=async()=>(await (await send('/me/orders',undefined,undefined,'b')).json() as any).items.map((i:any)=>[i.kind,i.priceCents,i.active]);
   assert.deepEqual(await mineB(),[['group',600,true]]);
@@ -33,7 +35,4 @@ test('personal orders are private, idempotent, filtered by date and summed with 
   assert.deepEqual(await mineB(),[['group',600,false]]);
   // A withdrawn group order leaves everyone's summary.
   assert.equal((await send(`/groups/${g.id}/orders/${o.id}`,'DELETE')).status,200);assert.deepEqual(await mineB(),[]);
-  assert.equal((await send(`/me/orders/${made.id}`,'DELETE',undefined,'b')).status,404);
-  assert.equal((await send(`/me/orders/${made.id}`,'DELETE')).status,200);
-  assert.equal((await (await send('/me/orders')).json() as any).items.length,1);
 });

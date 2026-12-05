@@ -1,4 +1,4 @@
-import { DomainError, localDate, normalizeSearch, reviewAverage, validateCutoff, validateMealDate, validatePriceCents, validateReview } from '../../../packages/contracts/src/index.ts';
+import { DomainError, localDate, normalizeSearch, reviewAverage, validateCutoff, validateMealDate, validatePriceCents, validateReview, venueNameFromLink } from '../../../packages/contracts/src/index.ts';
 import type { OrderMode } from '../../../packages/contracts/src/index.ts';
 import type { GroupState, GroupView, Member, Order, OrderDetail, Poll, Profile, Turn, VenueSnapshot } from '../../../packages/contracts/src/models.ts';
 export const id = () => crypto.randomUUID();
@@ -39,7 +39,8 @@ export function safeUrl(value: unknown): string | undefined {
 export function venueInput(v: Record<string, unknown>, communes: Map<string, { code: string; name: string }>) {
   const c = communes.get(String(v.municipalityCode)) ?? fail('INVALID_MUNICIPALITY');
   const menuUrl = safeUrl(v.menuUrl) ?? fail('MENU_LINK_REQUIRED');
-  return { name: text(v.name, 160), menuUrl, municipalityCode: c.code, municipalityName: c.name };
+  // A recognised delivery-platform link names the venue by itself; any other link needs the name.
+  return { name: text(typeof v.name === 'string' && v.name.trim() ? v.name : venueNameFromLink(menuUrl), 160), menuUrl, municipalityCode: c.code, municipalityName: c.name };
 }
 export function validateVenue(value: unknown): VenueSnapshot {
   const v = value as Partial<VenueSnapshot>;

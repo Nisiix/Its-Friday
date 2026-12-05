@@ -24,18 +24,6 @@ export async function addPersonal(db: D1Database, uid: string, key: string, inpu
   return row ? JSON.parse(row.body) : fail('IDEMPOTENCY_CONFLICT', 409);
 }
 
-/** Keeps id and createdAt: only the fields the form can change are replaced. */
-export async function updatePersonal(db: D1Database, uid: string, oid: string, input: Omit<PersonalOrder, 'id' | 'createdAt'>): Promise<PersonalOrder> {
-  const row = await db.prepare('SELECT body FROM personal_orders WHERE id=? AND user_id=?').bind(oid, uid).first<{ body: string }>(); if (!row) fail('NOT_FOUND', 404);
-  const previous = JSON.parse(row!.body) as PersonalOrder, order: PersonalOrder = { id: previous.id, ...input, createdAt: previous.createdAt };
-  await db.prepare('UPDATE personal_orders SET body=? WHERE id=? AND user_id=?').bind(JSON.stringify(order), oid, uid).run(); return order;
-}
-
-export async function deletePersonal(db: D1Database, uid: string, oid: string) {
-  const r = await db.prepare('DELETE FROM personal_orders WHERE id=? AND user_id=?').bind(oid, uid).run();
-  if (!r.meta?.changes) fail('NOT_FOUND', 404);
-}
-
 // Former members keep their own spending here; `active` only tells the client whether the group is still reachable.
 // shortcut: at most 1000 rows per kind in one period; add a cursor if someone exceeds it.
 export async function summary(db: D1Database, uid: string, params: URLSearchParams): Promise<{ items: SummaryItem[] }> {

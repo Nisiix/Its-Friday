@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   collectionIsOpen, localDate, normalizeSearch, priceToCents,
-  resolveLocale, reviewAverage, validateCutoff, validateMealDate, validateReview,
+  resolveLocale, reviewAverage, validateCutoff, validateMealDate, validateReview, venueNameFromLink,
 } from '../../packages/contracts/src/index.ts';
 
 test('prezzi in centesimi, senza arrotondamenti o separatori delle migliaia', () => {
@@ -45,4 +45,27 @@ test('lingue regionali, fallback e ricerca con apostrofi e accenti', () => {
   assert.equal(resolveLocale(['ja-JP']), 'en');
   assert.equal(normalizeSearch(' L’Aquila '), 'laquila');
   assert.equal(normalizeSearch('Forlì'), 'forli');
+});
+
+test('il nome del locale si ricava dal link di Just Eat, Deliveroo e Glovo', () => {
+  const cases: Record<string, string> = {
+    'https://www.justeat.it/restaurants-pizzeria-pizzo-la-spezia/menu': 'Pizzeria Pizzo La Spezia',
+    'https://justeat.it/restaurants-pizzeriaitalia': 'Pizzeriaitalia',
+    'https://www.just-eat.co.uk/restaurants-good-pizza-stoke-newington/menu?utm=x#cat': 'Good Pizza Stoke Newington',
+    'https://www.just-eat.ch/en/menu/pyramide-restaurant-pizza': 'Pyramide Restaurant Pizza',
+    'https://deliveroo.it/it/menu/milano/sesto-san-giovanni/ristorante-pizzeria-san-michele': 'Ristorante Pizzeria San Michele',
+    'https://deliveroo.co.uk/menu/belfast/queens-quarter/the-pizza-co': 'The Pizza Co',
+    'https://deliveroo.be/en/menu/leuven/leuven-oost/pizza-service-leuven/?geohash=u09': 'Pizza Service Leuven',
+    'https://glovoapp.com/it/it/milano/stores/la-botte-ristorante-pizzeria-mil': 'La Botte Ristorante Pizzeria',
+    'https://glovoapp.com/it/en/milan/ristorante-pizzeria-del-ponte-mil/': 'Ristorante Pizzeria Del Ponte',
+    'https://glovoapp.com/es/it/madrid/pizzeria-vesuvio/': 'Pizzeria Vesuvio',
+    'https://glovoapp.com/it/it/roma/stores/caff%C3%A8-roma': 'Caffè Roma',
+  };
+  for (const [url, name] of Object.entries(cases)) assert.equal(venueNameFromLink(url), name, url);
+});
+
+test('un link non riconosciuto non dà alcun nome', () => {
+  for (const url of ['', 'non un link', 'https://www.trattoriadamario.it/menu', 'https://www.justeat.it/area/00100-roma', 'https://deliveroo.it/it/restaurants/milano/duomo', 'https://deliveroo.co.uk/brands/pizza-union', 'https://glovoapp.com/it/it/milano/categories/restaurants_1', 'https://glovoapp.com/es/en/madrid/restaurants_1/pizza_34701/', 'https://glovoapp.com/it/it/milano/', 'https://justeat.it.example.com/restaurants-finto/menu', 'https://glovoapp.com/it/it/roma/stores/%E0%A4%A']) {
+    assert.equal(venueNameFromLink(url), '', url);
+  }
 });

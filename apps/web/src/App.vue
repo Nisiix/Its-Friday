@@ -1,15 +1,17 @@
 <script setup lang="ts">
-import {onMounted,onUnmounted} from 'vue';import {online} from './pwa.ts';
+import {onMounted,onUnmounted,watch,nextTick} from 'vue';import {online} from './pwa.ts';
 import {t} from './i18n.ts';
 import LanguagePicker from './components/LanguagePicker.vue';
 import {activeId,profile,token,theme,effectiveTheme,bootstrap,error,notice,loadGroup} from './state.ts';
 let timer:ReturnType<typeof setInterval>;
 onMounted(()=>{bootstrap().catch(()=>{});timer=setInterval(()=>{if(token.value&&activeId.value)loadGroup().catch(()=>{});},30000);document.addEventListener('visibilitychange',visible);});
 onUnmounted(()=>{clearInterval(timer);document.removeEventListener('visibilitychange',visible);});
+// A long form hides the message at the top: bring it into view.
+watch(error,v=>{if(v)nextTick(()=>document.querySelector('.message.error')?.scrollIntoView({block:'nearest'}));});
 function visible(){if(!document.hidden&&token.value)loadGroup().catch(()=>{});}
 </script>
 <template>
- <a class="skip" href="#content">{{t('dashboard')}}</a>
+ <a class="skip" href="#content">{{t('skipToContent')}}</a>
  <header class="topbar">
   <RouterLink class="brand" :to="token?'/app':'/'">It's Friday<span class="brand-dot" aria-hidden="true">●</span></RouterLink>
   <div class="account">
@@ -26,7 +28,7 @@ function visible(){if(!document.hidden&&token.value)loadGroup().catch(()=>{});}
   </div>
  </header>
  <div :class="{'workspace-layout':token}">
-  <aside v-if="token" class="workspace-sidebar"><nav class="side-nav" :aria-label="t('dashboard')"><RouterLink to="/app">{{t('dashboard')}}</RouterLink><RouterLink to="/app/miei-ordini">{{t('mine')}}</RouterLink><RouterLink to="/app/gruppo">{{t('group')}}</RouterLink><RouterLink to="/app/impostazioni">{{t('settings')}}</RouterLink><RouterLink to="/app/guida">{{t('guide')}}</RouterLink></nav></aside>
+  <aside v-if="token" class="workspace-sidebar"><nav class="side-nav" :aria-label="t('mainNav')"><RouterLink to="/app">{{t('dashboard')}}</RouterLink><RouterLink to="/app/miei-ordini">{{t('mine')}}</RouterLink><RouterLink to="/app/gruppo">{{t('group')}}</RouterLink><RouterLink to="/app/impostazioni">{{t('settings')}}</RouterLink><RouterLink to="/app/guida">{{t('guide')}}</RouterLink></nav></aside>
   <main id="content" tabindex="-1"><p v-if="error" class="message error" role="alert">{{error}}<button class="text-button" @click="error=''">{{t('close')}}</button></p><p v-if="notice" class="message success" role="status">{{notice}}</p><p v-if="!online" class="message" role="status">{{t('offlineHelp')}}</p><RouterView/></main>
  </div>
  <footer><RouterLink class="brand small" to="/">It's Friday</RouterLink><span>{{t('forwhom')}}</span><RouterLink to="/privacy">{{t('privacy')}}</RouterLink><RouterLink to="/elimina-account">{{t('deleteAccount')}}</RouterLink></footer>

@@ -22,3 +22,6 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
 @media(prefers-reduced-motion:no-preference){.google-cta{transition:box-shadow .15s,background .15s}}
 .usage-choice{max-width:720px}.usage-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:16px 0}.usage-options button{flex-direction:column;align-items:flex-start;text-align:left;gap:6px;padding:20px;border-radius:14px;min-height:120px}.usage-options button span{color:var(--muted);font-size:.95em}.usage-options button:hover,.usage-options button:focus-visible{border-color:var(--accent)}
 .summary .filters{flex-wrap:wrap;align-items:flex-end;max-width:none}.summary-total{font-size:1.2em;margin:12px 0 0}.personal-order{max-width:720px}
+.stars legend{padding:0;font-weight:600}.summary .filters .field,.summary .filters .check{margin:0}.summary .filters .check{min-height:44px}
+.summary-list .order-row>div:last-child{text-align:right}.summary-list .text-button{padding-inline:0;margin-left:14px}
+@media(max-width:720px){.summary .filters{align-items:stretch}.summary-list .order-row>div:last-child{text-align:left;align-items:center}.summary-list .text-button{margin-left:0}}

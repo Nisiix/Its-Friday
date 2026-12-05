@@ -591,3 +591,7 @@ Per ogni incidente conservare solo request ID, commit, ambiente, orario UTC, cat
 - [ ] Privacy completata con soggetti e conservazione reali; impostazioni territoriali verificate, non presunte.
 - [ ] Guida utente dell'app priva di account Cloudflare, Wrangler, binding, token e comandi di gestione infrastrutturale.
 - [ ] Verbale separa test con fixture, test su Cloudflare e test reali Google/Just Eat. Nessuna casella è completata solo perché descritta in questo documento.
+
+## Eliminazione di un account
+
+La richiesta arriva per email e si esegue a mano. Gli ordini individuali (`personal_orders`) hanno `ON DELETE CASCADE` sul profilo: `DELETE FROM profiles WHERE id=?` li rimuove insieme al profilo. Le righe nei gruppi (membri, richieste, recensioni) non dipendono dal profilo e vanno trattate secondo l’informativa.

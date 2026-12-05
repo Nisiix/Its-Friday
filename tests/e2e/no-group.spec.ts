@@ -21,13 +21,13 @@ test('a group created in admin-only mode keeps that mode in the group settings',
   await page.getByRole('button',{name:'Crea gruppo',exact:true}).click();
   await expect(page.locator('.page-heading')).toContainText('Sede Bari');
   await expect(page.getByRole('radio',{name:/^Solo il creatore del gruppo/})).toBeChecked();
-  await expect(page.getByLabel('Rotazione',{exact:true})).toHaveCount(0);
+  await expect(page.getByLabel('Ruota per',{exact:true})).toHaveCount(0);
 });
 test('a new user without a group logs a private order and finds it in the summary with its total',async({page})=>{
   await login(page,'c');
   await page.getByRole('combobox',{name:'Comune',exact:true}).fill('Roma');await page.getByRole('option',{name:/^Roma \(RM\)/}).click();
   await page.getByLabel('Link del menu',{exact:true}).fill('https://www.justeat.it/restaurants-prova/menu');await page.getByLabel('Nome del locale',{exact:true}).fill('Trattoria privata');
-  await page.getByLabel('Cosa ho preso',{exact:true}).fill('Carbonara');await page.getByLabel('Prezzo (€)',{exact:true}).fill('12,50');await page.getByRole('button',{name:'Registra l’ordine',exact:true}).click();
+  await page.getByLabel('Cosa ho preso',{exact:true}).fill('Carbonara');await page.getByLabel('Prezzo (€)',{exact:true}).fill('12,50');await page.getByRole('radio',{name:'4 stelle su 5',exact:true}).check();await page.getByRole('button',{name:'Registra l’ordine',exact:true}).click();
   await expect(page).toHaveURL(/#\/app\/miei-ordini/);await expect(page.getByText('Trattoria privata')).toBeVisible();await expect(page.locator('.summary-total')).toContainText('12,50');await expect(page.locator('.summary-total')).toContainText('1 ordine');
   await page.getByRole('button',{name:'Modifica',exact:true}).click();await expect(page.getByLabel('Nome del locale',{exact:true})).toHaveValue('Trattoria privata');await page.getByLabel('Prezzo (€)',{exact:true}).fill('13');await page.getByRole('button',{name:'Salva',exact:true}).click();await expect(page.locator('.summary-total')).toContainText('13,00');
   await page.locator('.summary select').first().selectOption('year');await page.getByLabel('Anno',{exact:true}).fill('2020');await expect(page.getByText('Trattoria privata')).toHaveCount(0);
@@ -37,9 +37,10 @@ test('a group member logs a personal order: the summary splits it from the group
   const headers={Authorization:'Bearer fixture-a'},base=`http://127.0.0.1:8787/v1/groups/${seed.groupId}`,state=await(await request.get(base,{headers})).json();
   const order=await(await request.post(`${base}/turns/${state.turn.id}/orders`,{headers:{...headers,'Idempotency-Key':'summary-order-1'},data:{venue:{name:'Pizzeria di gruppo',municipalityCode:'058091',menuUrl:'https://www.justeat.it/restaurants-gruppo/menu'},mealDate:'2026-12-04',cutoffAt:'2026-12-04T12:00:00Z'}})).json();
   expect((await request.post(`${base}/orders/${order.id}/meal-requests`,{headers:{...headers,'Idempotency-Key':'summary-meal-1'},data:{itemsText:'Margherita',priceCents:800}})).ok()).toBeTruthy();
-  await page.clock.install({time:new Date(now)});await login(page);await page.locator('.side-nav').getByRole('link',{name:'I miei ordini',exact:true}).click();
-  await page.getByRole('button',{name:'Registra un ordine individuale',exact:true}).click();await page.getByRole('combobox',{name:'Comune',exact:true}).fill('Roma');await page.getByRole('option',{name:/^Roma \(RM\)/}).click();
-  await page.getByLabel('Nome del locale',{exact:true}).fill('Bar sotto casa');await page.getByLabel('Link del menu',{exact:true}).fill('https://www.justeat.it/restaurants-bar/menu');await page.getByLabel('Cosa ho preso',{exact:true}).fill('Tramezzino');await page.getByLabel('Prezzo (€)',{exact:true}).fill('4,50');await page.getByRole('button',{name:'Registra l’ordine',exact:true}).click();
+  await page.clock.install({time:new Date(now)});await login(page);
+  await page.getByRole('link',{name:'Registra un ordine individuale',exact:true}).click();await expect(page.locator('form.personal-order')).toBeFocused();await expect(page.getByRole('radio',{checked:true})).toHaveCount(0);await page.getByRole('combobox',{name:'Comune',exact:true}).fill('Roma');await page.getByRole('option',{name:/^Roma \(RM\)/}).click();
+  await page.getByLabel('Nome del locale',{exact:true}).fill('Bar sotto casa');await page.getByLabel('Link del menu',{exact:true}).fill('https://www.justeat.it/restaurants-bar/menu');await page.getByLabel('Cosa ho preso',{exact:true}).fill('Tramezzino');await page.getByLabel('Prezzo (€)',{exact:true}).fill('4,50');await page.getByRole('radio',{name:'4 stelle su 5',exact:true}).check();await page.getByRole('button',{name:'Registra l’ordine',exact:true}).click();
   await expect(page.locator('.summary-total')).toContainText('12,50');await expect(page.locator('.summary-list')).toHaveCount(2);
+  await expect(page.locator('.message.success')).toHaveText('Ordine individuale salvato');await page.clock.fastForward(5000);await expect(page.locator('.message.success')).toHaveCount(0);
   await page.getByLabel('Elenco unico, senza sezioni',{exact:true}).check();await expect(page.locator('.summary-list')).toHaveCount(1);await expect(page.locator('.summary-list .order-row')).toHaveCount(2);
 });

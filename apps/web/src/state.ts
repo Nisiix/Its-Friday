@@ -2,6 +2,8 @@ import { ref,computed,watch } from 'vue';
 import type { Group,GroupView,Profile } from '../../../packages/contracts/src/models.ts';
 import { language,t } from './i18n.ts';
 export const token=ref(''),profile=ref<Profile|null>(null),groups=ref<Group[]>([]),activeId=ref(localStorage.getItem('friday-group')??''),group=ref<GroupView|null>(null),notice=ref(''),error=ref(''),busy=ref(false);
+// A confirmation leaves by itself; errors stay until closed.
+let noticeTimer=0;watch(notice,v=>{clearTimeout(noticeTimer);if(v)noticeTimer=window.setTimeout(()=>notice.value='',5000);});
 export const drafts=new Map<string,Record<string,unknown>>();let lastSignedInId='';
 export const config=ref({googleClientId:'',privacyController:'',privacyContact:'',privacyPolicy:''});
 let serverReadPerformance=performance.now();watch(()=>group.value?.serverTime,()=>serverReadPerformance=performance.now(),{flush:'sync'});

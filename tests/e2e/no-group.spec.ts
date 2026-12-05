@@ -1,15 +1,10 @@
 import{test,expect}from'@playwright/test';import{login}from'./helpers.ts';
 test.beforeEach(async({request})=>{await request.post('http://127.0.0.1:8787/__fixture/reset');await request.post('http://127.0.0.1:8787/__fixture/prepare');});
-test('without a group, menu sections show one empty state and only Gruppo asks to create it',async({page})=>{
+test('without a group the dashboard offers the personal order and groups are created only from Gruppo',async({page})=>{
   await login(page,'c');const nav=page.locator('.side-nav');
-  await page.getByRole('button',{name:/^Come capo di un collettivo/}).click();await expect(page).toHaveURL(/#\/app\/gruppo$/);
-  for(const name of ['Dashboard','Impostazioni']){
-    await nav.getByRole('link',{name,exact:true}).click();
-    await expect(page.locator('.empty-group')).toContainText('Questa sezione si attiva quando fai parte di un gruppo.');
-    await expect(page.getByLabel('Nome del gruppo',{exact:true})).toHaveCount(0);
-  }
-  await page.locator('.empty-group').getByRole('link',{name:'Crea gruppo',exact:true}).click();
-  await expect(page).toHaveURL(/#\/app\/gruppo$/);
+  await expect(page.getByRole('heading',{name:'Ordine individuale',exact:true})).toBeVisible();await expect(page.getByLabel('Nome del gruppo',{exact:true})).toHaveCount(0);
+  await nav.getByRole('link',{name:'Impostazioni',exact:true}).click();await expect(page.getByRole('heading',{name:'Impostazioni',exact:true})).toBeVisible();await expect(page.getByLabel('Nome del gruppo',{exact:true})).toHaveCount(0);
+  await nav.getByRole('link',{name:'Gruppo',exact:true}).click();
   await expect(page.getByLabel('Invito',{exact:true})).toBeVisible();
   await page.getByLabel('Nome del gruppo',{exact:true}).fill('Sede Torino');
   await page.getByRole('button',{name:'Crea gruppo',exact:true}).click();
@@ -17,7 +12,7 @@ test('without a group, menu sections show one empty state and only Gruppo asks t
   await expect(page.getByLabel('Nome del gruppo',{exact:true})).toBeHidden();
   await expect(page.getByText('Crea o raggiungi un altro gruppo',{exact:true})).toBeVisible();
   await nav.getByRole('link',{name:'Dashboard',exact:true}).click();
-  await expect(page.locator('.empty-group')).toHaveCount(0);
+  await expect(page.getByRole('heading',{name:'Ordine individuale',exact:true})).toHaveCount(0);
 });
 test('a group created in admin-only mode keeps that mode in the group settings',async({page})=>{
   await login(page,'c');await page.goto('/#/app/gruppo');
@@ -28,8 +23,8 @@ test('a group created in admin-only mode keeps that mode in the group settings',
   await expect(page.getByRole('radio',{name:/^Solo amministratore/})).toBeChecked();
   await expect(page.getByLabel('Rotazione',{exact:true})).toHaveCount(0);
 });
-test('a new user who chooses individual logs a private order and finds it in the summary with its total',async({page})=>{
-  await login(page,'c');await page.getByRole('button',{name:/^Come individuo singolo/}).click();
+test('a new user without a group logs a private order and finds it in the summary with its total',async({page})=>{
+  await login(page,'c');
   await page.getByRole('combobox',{name:'Comune',exact:true}).fill('Roma');await page.getByRole('option',{name:/^Roma \(RM\)/}).click();
   await page.getByLabel('Link del menu',{exact:true}).fill('https://www.justeat.it/restaurants-prova/menu');await page.getByLabel('Nome del locale',{exact:true}).fill('Trattoria privata');
   await page.getByLabel('Cosa ho preso',{exact:true}).fill('Carbonara');await page.getByLabel('Prezzo (€)',{exact:true}).fill('12,50');await page.getByRole('button',{name:'Salva',exact:true}).click();

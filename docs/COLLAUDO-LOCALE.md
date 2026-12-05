@@ -7,9 +7,9 @@ Data: 5 dicembre 2026, dopo l’integrazione di main, PR 3, PR 7 e del lavoro Co
 | Controllo | Esito | Portata |
 | --- | --- | --- |
 | `npm run typecheck` | Superato | Vue/TypeScript e Worker |
-| `npm test` | 25 test superati | Contratti, dominio, sondaggi, backup/ripristino, anteprima prossimo giro e configurazione Android |
-| `npm run test:integration` | 13 test superati | SQLite con adapter D1, HTTP, guardie al commit, ricevute minime e replay, isolamento, suggerimenti locali, indici, storico paginato, ordini personali, import atomico, mock Sheets |
-| `npm run test:e2e` | 33 test superati | Browser Chromium, quattro formati touch, contrasti, testo 200%, recupero bozze e identità sintetiche |
+| `npm test` | 32 test superati (5 dicembre, funzione «Chi paga») | Contratti, dominio, sondaggi, backup/ripristino, anteprima prossimo giro e configurazione Android |
+| `npm run test:integration` | 19 test superati (5 dicembre, funzione «Chi paga») | SQLite con adapter D1, HTTP, guardie al commit, ricevute minime e replay, isolamento, suggerimenti locali, indici, storico paginato, ordini personali, import atomico, mock Sheets |
+| `npm run test:e2e` | 51 test superati (5 dicembre, funzione «Chi paga», Chromium in cloud) | Browser Chromium, quattro formati touch, contrasti, testo 200%, recupero bozze e identità sintetiche |
 | `npm run test:pwa` | Superato | Installabilità Chromium, cache del solo aiuto pubblico e recupero dopo offline |
 | `npm run test:media` | Non rieseguito dopo l’integrazione (superato il 4 dicembre) | Player: riproduzione, 45 secondi, 1280×960, lingua/tema e sottotitoli |
 | Build unica/Android | Preflight verificato, compilazione non eseguita | Rifiuta configurazione, JDK/SDK e firma mancanti. Nessun APK/AAB generato |

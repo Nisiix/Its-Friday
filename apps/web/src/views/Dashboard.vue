@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import {ref,computed,onMounted,watch,onUnmounted,nextTick} from 'vue';import {useRoute,useRouter} from 'vue-router';
-import {t,date,money,decimal,plural} from '../i18n.ts';import {group,profile,activeId,groups,api,run,mutate,refresh,busy,romeToUtc,loadGroup,notice,serverNow,drafts,ApiError} from '../state.ts';import type {OrderDetail,Payment} from '../../../../packages/contracts/src/models.ts';import VenueFields from '../components/VenueFields.vue';import PaymentFields from '../components/PaymentFields.vue';import PaymentLine from '../components/PaymentLine.vue';import PersonalOrder from '../components/PersonalOrder.vue';
+import {t,date,money,decimal,plural} from '../i18n.ts';import {group,profile,activeId,groups,api,run,mutate,refresh,busy,romeToUtc,loadGroup,notice,serverNow,drafts,ApiError} from '../state.ts';import type {OrderDetail,Payment} from '../../../../packages/contracts/src/models.ts';import VenueFields from '../components/VenueFields.vue';import {defaultPayment} from '../../../../packages/contracts/src/index.ts';import PaymentFields from '../components/PaymentFields.vue';import PaymentLine from '../components/PaymentLine.vue';import PersonalOrder from '../components/PersonalOrder.vue';
 const draftOwner=profile.value?.id;
 let draftKey='',draftTurn='',restoring=false,publishing=false;
 const confirm=window.confirm.bind(window);
 const choiceDialog=ref<HTMLDialogElement>();onMounted(()=>watch(()=>open.value,async value=>{if(value){await nextTick();choiceDialog.value?.showModal();}else choiceDialog.value?.close();},{immediate:true}));
 const route=useRoute(),router=useRouter(),q=ref(''),sort=ref('recent'),open=ref(false),options=ref([{key:crypto.randomUUID(),venue:{} as Record<string,any>}]),mealDate=ref(''),cutoff=ref(''),voteCutoff=ref(''),subgroupId=ref(''),pay=ref<Payment>({mode:'each'}),now=ref(Date.now()),timer=setInterval(()=>now.value=Date.now(),1000);
-// The group's last choice comes back on every new order; a payer who has left falls back to each paying their own.
-const lastPayment=():Payment=>{const p=group.value?.group.payment;return p?.mode==='one'&&group.value?.members.some(m=>m.id===p.payerId)?{mode:'one',payerId:p.payerId}:{mode:'each'};};
+const lastPayment=():Payment=>defaultPayment(group.value?.group.payment,id=>!!group.value?.members.some(m=>m.id===id));
 const pollMode=computed(()=>options.value.length>1),venue=computed({get:()=>options.value[0].venue,set:v=>options.value[0].venue=v});
 function addVenue(){if(options.value.length<3)options.value.push({key:crypto.randomUUID(),venue:{}});}
 function removeVenue(i:number){if(options.value.length>1)options.value.splice(i,1);}

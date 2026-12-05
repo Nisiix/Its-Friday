@@ -67,3 +67,11 @@ test('who pays: a poll keeps its choice until the winning order, and a departed 
  command(s,'a','member',{id:'c',active:false},start+1800001);
  advance(s,start+3600001);assert.equal(publish(s,current(s)!.assigneeId,'2026-12-08T11:00:00Z').payment.mode,'each');
 });
+test('who pays: a poll payer who leaves before the vote closes is replaced silently by each paying their own',()=>{
+ const s=state();
+ const p=command(s,'a','poll',{turnId:current(s)!.id,options:[venue,{...venue,name:'Due'}],voteCutoffAt:'2026-12-07T10:30:00Z',cutoffAt:'2026-12-07T11:00:00Z',mealDate:'2026-12-08',payment:{mode:'one',payerId:'c'}},start) as any;
+ command(s,'b','vote',{pollId:p.id,optionId:p.options[0].id},start);command(s,'a','member',{id:'c',active:false},start);
+ advance(s,start+1800001);
+ assert.deepEqual(s.orders[0].payment,{mode:'each'});assert.deepEqual(s.group.payment,{mode:'each'});
+ assert.throws(()=>command(s,'b','repaid',{orderId:s.orders[0].id,authorId:'a',repaid:true},start+1800001),{message:'FORBIDDEN'});
+});

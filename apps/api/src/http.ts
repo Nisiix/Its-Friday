@@ -21,6 +21,7 @@ export function commandDeadline(s:GroupState,action:string,p:Record<string,unkno
   if(action==='poll')return String(p.voteCutoffAt);
   if(action==='order')return String(p.cutoffAt);
 }
+const orderActions:Record<string,string>={'DELETE ':'withdraw','POST meal-requests':'meal','POST reviews':'review','PUT payment':'payment','PUT repaid':'repaid'};
 type HistoryRow={id:string;mealDate:string;name:string;municipality:string;state:string;reviews:number;mine:number};
 const HISTORY_PAGE=30;
 /** History page: light rows for filter/sort, full details only for the page. Cursor = last row's sort key, so new orders do not shift pages. */
@@ -105,7 +106,7 @@ export function createHandler(verify:typeof googleIdentity=googleIdentity,clockS
       const sub=tail.match(/^\/(subgroups|members)\/([^/]+)$/);if(sub&&request.method==='PATCH'){action=sub[1]==='subgroups'?'subgroup':'member';payload.id=sub[2];}
       if(tail==='/invites'&&request.method==='POST'){if(!env.PREVIEW_SIGNING_KEY)fail('PREVIEW_NOT_CONFIGURED',503);const hmac=await crypto.subtle.importKey('raw',new TextEncoder().encode(env.PREVIEW_SIGNING_KEY),{name:'HMAC',hash:'SHA-256'},false,['sign']);const token=Array.from(new Uint8Array(await crypto.subtle.sign('HMAC',hmac,new TextEncoder().encode(`${gid}:${uid}:${operationKey}`)))).map(n=>n.toString(16).padStart(2,'0')).join('');payload.hash=await digest(token);action='invite';const result=await repo.mutate(gid,uid,action,operationKey,p,(s,n)=>command(s,uid,action,payload,n));return respond({...result as object,token},201);}
       const turn=tail.match(/^\/turns\/([^/]+)\/(orders|pass|polls)$/);if(turn&&request.method==='POST'){action=turn[2]==='orders'?'order':turn[2]==='polls'?'poll':'pass';payload.turnId=turn[1];}
-      const ord=tail.match(/^\/orders\/([^/]+)(?:\/(meal-requests|reviews|payment|repaid))?$/);if(ord){payload.orderId=ord[1];if(request.method==='DELETE'&&!ord[2])action='withdraw';if(request.method==='POST'&&(ord[2]==='reviews'||ord[2]==='meal-requests'))action=ord[2]==='reviews'?'review':'meal';if(request.method==='PUT'&&(ord[2]==='payment'||ord[2]==='repaid'))action=ord[2];}
+      const ord=tail.match(/^\/orders\/([^/]+)(?:\/(meal-requests|reviews|payment|repaid))?$/);if(ord){payload.orderId=ord[1];action=orderActions[`${request.method} ${ord[2]??''}`]??action;}
       const poll=tail.match(/^\/polls\/([^/]+)(?:\/(votes|resolve))?$/);if(poll){payload.pollId=poll[1];if(request.method==='DELETE')action='cancelPoll';if(request.method==='POST')action=poll[2]==='votes'?'vote':poll[2]==='resolve'?'resolve':'';}
       if(!action)fail('NOT_FOUND',404);
       const replay=await repo.receipt(gid,uid,action,operationKey,await digest(canonical(p)));if(replay!==undefined)return respond(replay,['order','meal','review','poll'].includes(action)?201:200);

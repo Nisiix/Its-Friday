@@ -1,4 +1,4 @@
-import type {Page} from '@playwright/test';
+import type {Locator,Page} from '@playwright/test';
 import {catalogues} from '../../packages/contracts/src/catalogues.ts';
 import type {Locale} from '../../packages/contracts/src/index.ts';
 const languageNames={it:'Italiano',en:'English',de:'Deutsch',fr:'Français',es:'Español'};
@@ -17,3 +17,5 @@ export async function setTheme(page:Page,theme:'light'|'dark'){
   const control=page.getByRole('switch').filter({visible:true}).first();
   if(await control.getAttribute('aria-checked')!==String(theme==='dark'))await control.click();
 }
+// The restaurant options of the choice dialog: each has its own «Comune» field. Other fieldsets (such as «Chi paga») are not options.
+export const venueOptions=(dialog:Locator)=>dialog.locator('fieldset').filter({has:dialog.page().getByRole('combobox',{name:'Comune',exact:true})});

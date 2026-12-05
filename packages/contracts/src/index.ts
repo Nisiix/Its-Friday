@@ -119,3 +119,10 @@ export function venueNameFromLink(link: string): string {
   if (host === 'glovoapp.com' && words.length > 1 && words.at(-1)!.length === 3 && parts[2].startsWith(words.at(-1)!)) words.pop();
   return words.map(w => w[0].toUpperCase() + w.slice(1)).join(' ').slice(0, 160);
 }
+
+type PaymentChoice = { mode: 'each' | 'one'; payerId?: string };
+/** The payment proposed for a new group order: the group's last choice while its payer is still active, otherwise each pays their own. */
+export function defaultPayment(last: PaymentChoice | undefined, isActive: (memberId: string) => boolean): PaymentChoice {
+  return last?.mode === 'one' && last.payerId && isActive(last.payerId) ? { mode: 'one', payerId: last.payerId } : { mode: 'each' };
+}
+export const isPayer = (payment: PaymentChoice | undefined, uid: string | undefined): boolean => payment?.mode === 'one' && !!uid && payment.payerId === uid;

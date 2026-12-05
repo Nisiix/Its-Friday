@@ -70,7 +70,7 @@ export class Repository {
     const body=JSON.parse(entity!.body);
     // Rebuild the original acknowledgement from immutable entity fields, not its later lifecycle state.
     if(action==='meal')body.state='valid';
-    if(action==='order'||action==='resolve'){body.state='active';delete body.withdrawnAt;}
+    if(action==='order'||action==='resolve'){body.state='active';delete body.withdrawnAt;delete body.repaid;}
     if(action==='poll'){
       body.state='open';body.counts=body.options.map(()=>0);body.eligible=result.eligible;
       body.mealDate=result.mealDate;body.cutoffAt=result.cutoffAt;

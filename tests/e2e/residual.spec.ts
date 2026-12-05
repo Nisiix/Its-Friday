@@ -1,5 +1,5 @@
 import {test,expect,type Page} from '@playwright/test';
-import {login} from './helpers.ts';
+import {login,venueOptions} from './helpers.ts';
 
 const now=Date.parse('2026-12-04T10:00:00Z');
 const headers={Authorization:'Bearer fixture-a','Idempotency-Key':'residual-command'};
@@ -11,7 +11,7 @@ test.beforeEach(async({request})=>{
 
 async function choice(page:Page){
  await page.getByRole('button',{name:'Scegli il locale',exact:true}).click();
- const first=page.getByRole('dialog').locator('fieldset').first();
+ const first=venueOptions(page.getByRole('dialog')).first();
  await first.getByRole('combobox',{name:'Comune',exact:true}).fill('Roma');
  await first.getByRole('option',{name:/^Roma \(RM\)/}).click();
  await first.getByLabel('Nome del locale',{exact:true}).fill('Bozza privata');
@@ -23,7 +23,7 @@ async function choice(page:Page){
 test('choice draft survives help navigation and session expiry, including poll options',async({page})=>{
  await login(page);await choice(page);
  await page.getByRole('button',{name:'Aggiungi un’alternativa',exact:true}).click();
- const second=page.getByRole('dialog').locator('fieldset').nth(1);
+ const second=venueOptions(page.getByRole('dialog')).nth(1);
  await second.getByRole('combobox',{name:'Comune',exact:true}).fill('Roma');
  await second.getByRole('option',{name:/^Roma \(RM\)/}).click();
  await second.getByLabel('Nome del locale',{exact:true}).fill('Seconda scelta');
@@ -33,7 +33,7 @@ test('choice draft survives help navigation and session expiry, including poll o
  await expect(page.getByRole('heading',{name:'Aiuto',exact:true})).toBeVisible();
  await page.locator('.dock').getByRole('link',{name:'Oggi',exact:true}).click();
  await expect(page.getByRole('dialog')).toBeVisible();
- await expect(page.getByRole('dialog').locator('fieldset')).toHaveCount(2);
+ await expect(venueOptions(page.getByRole('dialog'))).toHaveCount(2);
  await expect(page.getByLabel('Nome del locale',{exact:true}).first()).toHaveValue('Bozza privata');
  await page.route('**/turns/*/polls',r=>r.fulfill({status:401,json:{error:{code:'UNAUTHENTICATED'}}}));
  await page.getByRole('button',{name:'Pubblica sondaggio',exact:true}).click();

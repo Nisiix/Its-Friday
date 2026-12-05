@@ -11,6 +11,7 @@ coverage/
 .build-revision
 tutorial/.generated/
 apps/web/public/comuni.json
+apps/web/public/comuni-coordinate.json
 .screenshots/
 *.tsbuildinfo
 playwright-report/

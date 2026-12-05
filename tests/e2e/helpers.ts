@@ -13,3 +13,7 @@ export async function google(page:Page,identity='a'){
 export async function login(page:Page,identity='a'){
   await google(page,identity);await page.goto('/#/accedi');await page.getByRole('button',{name:'Accedi con Google',exact:true}).click();await page.waitForURL(/#\/app/);
 }
+export async function setTheme(page:Page,theme:'light'|'dark'){
+  const control=page.getByRole('switch').filter({visible:true}).first();
+  if(await control.getAttribute('aria-checked')!==String(theme==='dark'))await control.click();
+}

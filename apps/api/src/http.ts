@@ -58,6 +58,7 @@ export function createHandler(verify:typeof googleIdentity=googleIdentity,clockS
           const patch:Partial<Profile>={};if(p.locale!==undefined){if(!LOCALES.includes(p.locale as never))fail('INVALID_INPUT');patch.locale=p.locale as Profile['locale'];}
           if(p.theme!==undefined){if(!['system','light','dark'].includes(String(p.theme)))fail('INVALID_INPUT');patch.theme=p.theme as Profile['theme'];}
           if(p.preferences!==undefined){if(!Array.isArray(p.preferences)||p.preferences.length>6||p.preferences.some(x=>!['pizza','sandwich','asian','sushi','poke','other'].includes(x)))fail('INVALID_INPUT');patch.preferences=[...new Set(p.preferences)] as string[];}
+          if(p.municipalityCode!==undefined){const town=communes.get(String(p.municipalityCode));if(p.municipalityCode!==''&&!town)fail('INVALID_INPUT');patch.municipalityCode=town?.code??'';patch.municipalityName=town?.name??'';}
           return respond(await repo.updateProfile(uid,patch));
         }
       }

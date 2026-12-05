@@ -1,7 +1,7 @@
 import{test,expect}from'@playwright/test';import{login}from'./helpers.ts';
 test.beforeEach(async({request})=>{await request.post('http://127.0.0.1:8787/__fixture/reset');await request.post('http://127.0.0.1:8787/__fixture/prepare');});
 test('without a group the dashboard offers the personal order and groups are created only from Gruppo',async({page})=>{
-  await login(page,'c');const nav=page.locator('.side-nav');
+  await login(page,'c');const nav=page.locator('.dock');
   await expect(page.getByRole('heading',{name:'Registra un pranzo',exact:true})).toBeVisible();await expect(page.getByLabel('Nome del gruppo',{exact:true})).toHaveCount(0);
   await nav.getByRole('link',{name:'Impostazioni',exact:true}).click();await expect(page.getByRole('heading',{name:'Impostazioni',exact:true})).toBeVisible();await expect(page.getByLabel('Nome del gruppo',{exact:true})).toHaveCount(0);
   await nav.getByRole('link',{name:'Gruppo',exact:true}).click();

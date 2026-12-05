@@ -1,14 +1,9 @@
-<script lang="ts">
-import {normalizeSearch,venueNameFromLink} from '../../../../packages/contracts/src/index.ts';
-type Town={code:string;name:string;province:string;region:string;keys:string[]};
-// One download and one normalisation of the 700 KB list, shared by every instance of the fields.
-let towns:Promise<Town[]>|undefined;
-const loadTowns=():Promise<Town[]>=>towns??=fetch('/comuni.json').then(r=>r.json()).then(d=>d.items.map((c:any)=>({...c,keys:[c.name,...c.aliases].map(normalizeSearch)})),e=>{towns=undefined;throw e;});
-</script>
 <script setup lang="ts">
-import {ref,computed,watch} from 'vue';import {t} from '../i18n.ts';import {activeId,api} from '../state.ts';
-const model=defineModel<Record<string,any>>({required:true});const search=ref(model.value.municipalityName??''),results=ref<Town[]>([]),index=ref(-1);
-async function find(){const all=await loadTowns(),q=normalizeSearch(search.value),score=(c:Town)=>c.keys[0]===q?0:c.keys[0].startsWith(q)?1:2;results.value=q.length>1?all.filter(c=>c.keys.some(k=>k.includes(q))).sort((a,b)=>score(a)-score(b)||a.name.localeCompare(b.name)).slice(0,12):[];index.value=-1;}
+import {ref,computed,watch,getCurrentInstance} from 'vue';import {t} from '../i18n.ts';import {activeId,api,profile} from '../state.ts';import {normalizeSearch,venueNameFromLink} from '../../../../packages/contracts/src/index.ts';import {useTownSearch,type Town} from '../towns.ts';
+const model=defineModel<Record<string,any>>({required:true});const uid=getCurrentInstance()!.uid,{search,results,index,find,keyboard}=useTownSearch(()=>`town-${uid}`,choose,model.value.municipalityName??'');
+// The town saved as a preference fills an empty form; it can still be changed for a single venue.
+function prefill(fresh:boolean){const p=profile.value;if(p?.municipalityCode&&!model.value.municipalityCode&&(fresh||!search.value)){model.value.municipalityCode=p.municipalityCode;model.value.municipalityName=p.municipalityName;search.value=p.municipalityName??'';}}
+watch(model,()=>prefill(true),{immediate:true});watch(()=>profile.value?.municipalityCode,()=>prefill(false));
 // Venues the group already used with a similar name in the same town: picking one reuses it instead of creating a double.
 const suggestions=ref<any[]>([]);let suggestionSequence=0;
 watch(()=>[activeId.value,model.value.name,model.value.municipalityCode],(_value,_old,cleanup)=>{
@@ -23,7 +18,6 @@ function reuse(v:any){model.value={...v,reuseVenueId:v.id};suggestions.value=[];
 // A different name or menu link is a different venue for the server: drop the explicit reuse.
 function identityChanged(){delete model.value.reuseVenueId;}
 function choose(c:Town){delete model.value.reuseVenueId;model.value.municipalityCode=c.code;model.value.municipalityName=c.name;search.value=c.name;results.value=[];}
-function keyboard(e:KeyboardEvent){if(e.key==='ArrowDown'){e.preventDefault();index.value=Math.min(index.value+1,results.value.length-1);}if(e.key==='ArrowUp'){e.preventDefault();index.value=Math.max(0,index.value-1);}if(e.key==='Enter'&&results.value[index.value]){e.preventDefault();choose(results.value[index.value]);}if(e.key==='Escape')results.value=[];}
 watch(()=>model.value.municipalityName,v=>{if(v)search.value=v;});
 // The link of a delivery platform names the venue: follow it until the person types a name of their own.
 let filled='';const linkName=computed(()=>venueNameFromLink(model.value.menuUrl??''));

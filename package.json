@@ -22,6 +22,7 @@
     "test:e2e": "playwright test",
     "build": "node scripts/build.mjs",
     "comuni:sync": "node scripts/comuni-sync.mjs",
+    "comuni:coordinate": "node scripts/comuni-coordinate.mjs",
     "tutorial:build": "node tutorial/build.mjs",
     "check:release": "node scripts/check-release.mjs",
     "check:config": "node scripts/check-config.mjs",

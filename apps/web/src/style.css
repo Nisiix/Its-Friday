@@ -208,9 +208,19 @@ footer span { flex: 1 1 240px; }
 .stars { display: flex; flex-wrap: wrap; gap: 0 6px; padding: 0; background: none; }
 .stars label { position: relative; display: flex; cursor: pointer; }
 .stars input { position: absolute; width: var(--target); height: var(--target); opacity: 0; }
-.stars span { min-width: 38px; color: var(--muted); font-size: 2.3rem; line-height: var(--target); }
-.stars .selected span { color: var(--link); }
+/* An empty star is only an outline, a chosen one is filled orange with a dark edge: the two differ by shape, not by colour alone. */
+.stars span { min-width: var(--target); pointer-events: none; color: transparent; -webkit-text-stroke: 1.5px var(--border); font-size: 2.3rem; line-height: var(--target); text-align: center; }
+.stars .selected span { color: var(--accent); -webkit-text-stroke-color: var(--link); }
 .stars input:focus-visible + span { outline: 3px solid var(--link); }
+@media (forced-colors: active) { .stars span { forced-color-adjust: none; } }
+/* Lunch days: one pill per weekday, the chosen ones filled. */
+.day-options { display: flex; flex-wrap: wrap; gap: 8px; }
+.day-option { position: relative; display: flex; }
+.day-option input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.day-option span { display: grid; place-items: center; min-width: var(--target); min-height: var(--target); padding-inline: 10px; border: 1px solid var(--border); border-radius: var(--radius-pill); text-transform: capitalize; }
+.day-option input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.day-option input:focus-visible + span { outline: 3px solid var(--link); outline-offset: 2px; }
+.day-presets { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
 
 /* floating lists and panels share one look */
 .combobox ul, .language-options, .town-panel, .multi-options { z-index: 60; margin: 0; border-radius: var(--radius-card); background: var(--surface); box-shadow: var(--shadow-pop); }
@@ -235,6 +245,8 @@ footer span { flex: 1 1 240px; }
 .file-picker:focus-within .button { outline: 3px solid var(--link); outline-offset: 3px; }
 .file-name { color: var(--muted); }
 
+/* Town taken from the header: the name and a button that opens the header picker. */
+.fixed-town p { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0; }
 .venue-suggestions { padding: 16px; border-radius: var(--radius-card); background: var(--soft); }
 .venue-suggestions ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .venue-suggestions button { flex-wrap: wrap; justify-content: flex-start; width: 100%; border-radius: var(--radius-field); text-align: left; overflow-wrap: anywhere; }
@@ -417,6 +429,9 @@ footer span { flex: 1 1 240px; }
   /* controls ease their colours and answer the press */
   button, .button, .dock a, input, select, textarea, .multi-select summary { transition: background-color var(--fast), border-color var(--fast), color var(--fast), box-shadow var(--fast), transform var(--fast); }
   button:active, .button:active { transform: scale(.98); }
+  /* a star fills smoothly and grows under the pointer */
+  .stars span { transition: color var(--fast), transform var(--fast) var(--ease-spring); }
+  .stars label:hover span { transform: scale(1.12); }
   .primary:hover { transform: translateY(-1px); box-shadow: 0 6px 16px var(--shade); }
   .dock svg { transition: transform var(--fast) var(--ease-spring); }
   .dock a:hover svg, .dock .router-link-exact-active svg { transform: scale(1.12); }

@@ -1,6 +1,6 @@
 import type { Env } from './env.ts';
 import type { GroupState, Identity, Profile, VenueSnapshot } from '../../../packages/contracts/src/models.ts';
-import { DomainError, LOCALES, normalizeSearch } from '../../../packages/contracts/src/index.ts';
+import { DomainError, LOCALES, localDate, normalizeSearch, validateMealDays } from '../../../packages/contracts/src/index.ts';
 import { advance, command, creator, fail, orderMode, id, member, orderDetail, text, venueInput, view } from './domain.ts';
 import { canonical, digest, Repository, SQL_NOW } from './repository.ts';
 import { identity as googleIdentity, limited, verifyLoginNonce } from './auth.ts';
@@ -63,7 +63,7 @@ export function createHandler(verify:typeof googleIdentity=googleIdentity,clockS
           return respond(await repo.updateProfile(uid,patch));
         }
       }
-      if(path==='/v1/groups'&&request.method==='POST'){const state=await repo.create(profile,text(p.name),p.allowTurnPass===true,key(request),orderMode(p.orderMode));return respond(state.group,201);}
+      if(path==='/v1/groups'&&request.method==='POST'){const state=await repo.create(profile,text(p.name),p.allowTurnPass===true,key(request),orderMode(p.orderMode),p.mealDays===undefined?[]:validateMealDays(p.mealDays));return respond(state.group,201);}
       if(path==='/v1/groups/import'&&request.method==='POST'){
         const state=importBackup(p.backup,profile,text(p.name),await repo.now());
         return respond(await repo.importGroup(state,uid,key(request),p),201);
@@ -120,7 +120,7 @@ export function createHandler(verify:typeof googleIdentity=googleIdentity,clockS
   };
 }
 export async function scheduled(env:Env){
-  const repo=new Repository(env.DB),rows=await env.DB.prepare("SELECT DISTINCT t.group_id FROM turns t WHERE json_extract(t.body,'$.status') IN ('waiting','polling','collecting') AND ((json_extract(t.body,'$.status')='collecting' AND EXISTS(SELECT 1 FROM orders o WHERE o.group_id=t.group_id AND o.id=json_extract(t.body,'$.activeOrderId') AND julianday(json_extract(o.body,'$.cutoffAt'))<=julianday('now'))) OR (json_extract(t.body,'$.status')='polling' AND EXISTS(SELECT 1 FROM polls p WHERE p.group_id=t.group_id AND p.id=json_extract(t.body,'$.pollId') AND json_extract(p.body,'$.state')='open' AND julianday(json_extract(p.body,'$.voteCutoffAt'))<=julianday('now')))) LIMIT 12").all<{group_id:string}>();
+  const repo=new Repository(env.DB),rows=await env.DB.prepare("SELECT DISTINCT t.group_id FROM turns t WHERE json_extract(t.body,'$.status') IN ('waiting','polling','collecting') AND ((json_extract(t.body,'$.status')='collecting' AND EXISTS(SELECT 1 FROM orders o WHERE o.group_id=t.group_id AND o.id=json_extract(t.body,'$.activeOrderId') AND julianday(json_extract(o.body,'$.cutoffAt'))<=julianday('now'))) OR (json_extract(t.body,'$.status')='polling' AND EXISTS(SELECT 1 FROM polls p WHERE p.group_id=t.group_id AND p.id=json_extract(t.body,'$.pollId') AND json_extract(p.body,'$.state')='open' AND julianday(json_extract(p.body,'$.voteCutoffAt'))<=julianday('now'))) OR (json_extract(t.body,'$.status') IN ('waiting','polling') AND json_extract(t.body,'$.mealDate')<?)) LIMIT 12").bind(localDate(Date.now())).all<{group_id:string}>();
   for(const row of rows.results){try{const before=await repo.load(row.group_id),after=structuredClone(before);advance(after,await repo.now());if(JSON.stringify(before)!==JSON.stringify(after))await repo.save(before,after,undefined,'advance',id(),'auto',{});}catch{/* Next request or scheduled run safely retries. */}}
   const due=await env.DB.prepare('SELECT group_id FROM sheet_outbox WHERE due_at<=? AND lease_until<? AND uncertain=0 ORDER BY due_at,group_id LIMIT 3').bind(Date.now(),Date.now()).all<{group_id:string}>();for(const r of due.results)await syncOne(env,r.group_id);
   await env.DB.batch([env.DB.prepare('DELETE FROM auth_challenges WHERE expires_at<?').bind(Date.now()),env.DB.prepare('DELETE FROM rate_limits WHERE window<?').bind(Math.floor(Date.now()/60000)-1440)]);

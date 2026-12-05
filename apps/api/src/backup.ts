@@ -1,5 +1,5 @@
 import type {GroupState,Profile,VenueSnapshot} from '../../../packages/contracts/src/models.ts';
-import {validateMealDate,validatePriceCents,validateReview} from '../../../packages/contracts/src/index.ts';
+import {validateMealDays,validateMealDate,validatePriceCents,validateReview} from '../../../packages/contracts/src/index.ts';
 import {createState,orderMode,fail,id,text,validateVenue} from './domain.ts';
 
 export const BACKUP_MAX_BYTES=1_000_000;
@@ -41,13 +41,13 @@ export function importBackup(raw:unknown,profile:Profile,name:string,now:number)
   const optional=(key:Key,value:unknown)=>value===undefined?undefined:ref(key,value);
   const mode=(v:unknown)=>choice(v,['user','subgroup']);
   const sequence=(v:unknown,m:'user'|'subgroup')=>{if(!Array.isArray(v)||v.length>2000||new Set(v).size!==v.length)fail('INVALID_BACKUP');return v.map(x=>ref(m==='user'?'members':'subgroups',x));};
-  const s=createState(profile,name,boolean(g.allowTurnPass),now,orderMode(g.orderMode));
+  const s=createState(profile,name,boolean(g.allowTurnPass),now,orderMode(g.orderMode),g.mealDays===undefined?[]:validateMealDays(g.mealDays));
   s.group.rotationMode=mode(g.rotationMode);s.group.sequence=sequence(g.sequence,s.group.rotationMode);
   s.subgroups=rows.subgroups.map(r=>({id:ref('subgroups',r.id),name:text(r.name),active:boolean(r.active)}));
   // Imported names are historical attribution, never credentials or automatic membership.
   s.members.push(...rows.members.map(r=>({id:ref('members',r.id),name:text(r.name),role:'member' as const,active:false,historical:true,subgroupId:r.subgroupId==null?null:ref('subgroups',r.subgroupId)})));
   s.rounds=rows.rounds.map(r=>({id:ref('rounds',r.id),index:integer(r.index,1),mode:mode(r.mode),sequence:sequence(r.sequence,mode(r.mode)),startedAt:instant(r.startedAt)}));
-  s.turns=rows.turns.map(r=>({id:ref('turns',r.id),roundId:ref('rounds',r.roundId),position:integer(r.position),index:integer(r.index,1),mode:mode(r.mode),assigneeId:ref(r.mode==='user'?'members':'subgroups',r.assigneeId),assigneeName:text(r.assigneeName),status:choice(r.status,['waiting','polling','collecting','completed','passed'])==='passed'?'passed' as const:'completed' as const,revision:0,openedAt:instant(r.openedAt),endedAt:r.endedAt===undefined?new Date(now).toISOString():instant(r.endedAt),activeOrderId:optional('orders',r.activeOrderId),pollId:optional('polls',r.pollId),passedBy:optional('members',r.passedBy)}));
+  s.turns=rows.turns.map(r=>({id:ref('turns',r.id),roundId:ref('rounds',r.roundId),position:integer(r.position),index:integer(r.index,1),mode:mode(r.mode),assigneeId:ref(r.mode==='user'?'members':'subgroups',r.assigneeId),assigneeName:text(r.assigneeName),status:(s=>s==='passed'||s==='skipped'?s:'completed' as const)(choice(r.status,['waiting','polling','collecting','completed','passed','skipped'])),revision:0,openedAt:instant(r.openedAt),endedAt:r.endedAt===undefined?new Date(now).toISOString():instant(r.endedAt),activeOrderId:optional('orders',r.activeOrderId),pollId:optional('polls',r.pollId),passedBy:optional('members',r.passedBy),...(r.mealDate===undefined?{}:{mealDate:validateMealDate(r.mealDate)})}));
   if(new Set(s.turns.map(t=>t.index)).size!==s.turns.length)fail('INVALID_BACKUP');
   s.venues=rows.venues.map(r=>({...snapshot(r),id:ref('venues',r.id)}));
   s.orders=rows.orders.map(r=>({id:ref('orders',r.id),turnId:ref('turns',r.turnId),venueId:ref('venues',r.venueId),venue:snapshot(r.venue),authorId:ref('members',r.authorId),authorName:text(r.authorName),assigneeName:text(r.assigneeName),mode:mode(r.mode),mealDate:validateMealDate(r.mealDate),cutoffAt:instant(r.cutoffAt),state:choice(r.state,['active','withdrawn']),createdAt:instant(r.createdAt),withdrawnAt:r.withdrawnAt===undefined?undefined:instant(r.withdrawnAt),pollId:optional('polls',r.pollId),...(r.payment?.mode==='one'?{payment:{mode:'one' as const,payerId:ref('members',r.payment.payerId),payerName:text(r.payment.payerName)}}:{}),imported:true}));

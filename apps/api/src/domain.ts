@@ -1,4 +1,4 @@
-import { DomainError, defaultPayment, isPayer, localDate, normalizeSearch, reviewAverage, validateCutoff, validateMealDate, validatePriceCents, validateReview, venueNameFromLink } from '../../../packages/contracts/src/index.ts';
+import { addDays, DomainError, defaultPayment, isPayer, localDate, nextMealDay, validateMealDays, normalizeSearch, reviewAverage, validateCutoff, validateMealDate, validatePriceCents, validateReview, venueNameFromLink } from '../../../packages/contracts/src/index.ts';
 import type { OrderMode } from '../../../packages/contracts/src/index.ts';
 import type { GroupState, GroupView, Member, Order, OrderDetail, Payment, Poll, Profile, Turn, VenueSnapshot } from '../../../packages/contracts/src/models.ts';
 export const id = () => crypto.randomUUID();
@@ -30,7 +30,8 @@ function openNext(s: GroupState, now: number): void {
     const available = eligible(s, round.mode);
     while (position < round.sequence.length && !available.includes(round.sequence[position])) position++;
     if (position < round.sequence.length) {
-      t = { id: id(), roundId: round.id, position, index: (s.turns.at(-1)?.index ?? 0) + 1, mode: round.mode, assigneeId: round.sequence[position], assigneeName: label(s, round.mode, round.sequence[position]), status: 'waiting', revision: 0, openedAt: iso(now) }; s.turns.push(t); s.group.currentTurnId = t.id; return;
+      const mealDate = scheduledDate(s, now);
+      t = { id: id(), roundId: round.id, position, index: (s.turns.at(-1)?.index ?? 0) + 1, mode: round.mode, assigneeId: round.sequence[position], assigneeName: label(s, round.mode, round.sequence[position]), status: 'waiting', revision: 0, openedAt: iso(now), ...(mealDate ? { mealDate } : {}) }; s.turns.push(t); s.group.currentTurnId = t.id; return;
     }
   }
   delete s.group.currentTurnId;
@@ -85,10 +86,25 @@ export function advance(s: GroupState, now: number): void {
   if (t.pollId) { const p = s.polls.find(p => p.id === t!.pollId); if (p) finalizePoll(s, p, now); }
   t = current(s); const o = s.orders.find(o => o.id === t?.activeOrderId);
   if (t && ((o && now >= Date.parse(o.cutoffAt)) || (t.status === 'waiting' && !eligible(s, t.mode).includes(t.assigneeId)))) { t.status = 'completed'; t.endedAt = o?.cutoffAt ?? iso(now); t.revision++; openNext(s, now); }
+  t = current(s);
+  const undecided = s.polls.find(p => p.id === t?.pollId && p.state === 'decision');
+  if (t?.mealDate && localDate(now) > t.mealDate && (t.status === 'waiting' || (t.status === 'polling' && undecided))) {
+    if (undecided) { undecided.state = 'cancelled'; delete t.pollId; }
+    t.status = 'skipped'; t.endedAt = iso(now); t.revision++; openNext(s, now);
+  }
 }
+/** Lunch day of the next turn under the group's frequency: the first meal day after the last lunch already ordered or skipped, never in the past.
+ * A passed turn, or one closed because its assignee left, does not use up its day: the next person gets the same lunch.
+ * "Solo amministratore" has no frequency: the admin orders when needed. */
+function scheduledDate(s: GroupState, now: number): string | undefined {
+  if (s.group.orderMode === 'admin') return undefined;
+  const last = [...s.orders.filter(o => o.state === 'active').map(o => o.mealDate), ...s.turns.filter(t => t.status === 'skipped').map(t => t.mealDate ?? '')].sort().at(-1), today = localDate(now);
+  return nextMealDay(s.group.mealDays, last && addDays(last, 1) > today ? addDays(last, 1) : today);
+}
+const scheduledOnly = (t: Turn, mealDate: string) => { if (t.mealDate && mealDate !== t.mealDate) fail('MEAL_DATE_NOT_SCHEDULED'); return mealDate; };
 export function orderMode(value: unknown): OrderMode { if (value !== undefined && value !== 'random' && value !== 'admin') fail('INVALID_INPUT'); return (value ?? 'random') as OrderMode; }
-export function createState(profile: Profile, name: string, allowTurnPass: boolean, now: number, mode: OrderMode = 'random'): GroupState {
-  return { group: { id: id(), name: text(name), creatorId: profile.id, revision: 0, orderMode: mode, rotationMode: 'user', sequence: [profile.id], allowTurnPass, started: false, createdAt: iso(now) }, members: [{ id: profile.id, name: profile.name, role: 'admin', subgroupId: null, active: true }], subgroups: [], invites: [], rounds: [], turns: [], venues: [], orders: [], mealRequests: [], reviews: [], polls: [], pollVotes: [] };
+export function createState(profile: Profile, name: string, allowTurnPass: boolean, now: number, mode: OrderMode = 'random', mealDays: readonly number[] = []): GroupState {
+  return { group: { id: id(), name: text(name), creatorId: profile.id, revision: 0, orderMode: mode, rotationMode: 'user', sequence: [profile.id], allowTurnPass, mealDays: [...mealDays], started: false, createdAt: iso(now) }, members: [{ id: profile.id, name: profile.name, role: 'admin', subgroupId: null, active: true }], subgroups: [], invites: [], rounds: [], turns: [], venues: [], orders: [], mealRequests: [], reviews: [], polls: [], pollVotes: [] };
 }
 export function command(s: GroupState, uid: string, action: string, p: Record<string, unknown>, now: number): unknown {
   const m = member(s, uid); advance(s, now); const t = current(s);
@@ -97,6 +113,8 @@ export function command(s: GroupState, uid: string, action: string, p: Record<st
       admin(s, uid); if (p.name !== undefined) s.group.name = text(p.name);
       if (p.allowTurnPass !== undefined) { creator(s, uid); if (typeof p.allowTurnPass !== 'boolean') fail('INVALID_INPUT'); s.group.allowTurnPass = p.allowTurnPass; }
       if (p.orderMode !== undefined) { creator(s, uid); s.group.orderMode = orderMode(p.orderMode); }
+      if (p.mealDays !== undefined) { creator(s, uid); s.group.mealDays = validateMealDays(p.mealDays); }
+      if ((p.mealDays !== undefined || p.orderMode !== undefined) && t?.status === 'waiting') { const previous = t.mealDate; delete t.mealDate; const mealDate = scheduledDate(s, now); if (mealDate) t.mealDate = mealDate; if (mealDate !== previous) t.revision++; }
       if (p.rotationMode !== undefined) { if (!['user', 'subgroup'].includes(String(p.rotationMode))) fail('INVALID_INPUT'); s.group.rotationMode = p.rotationMode as 'user' | 'subgroup'; }
       if (p.sequence !== undefined) { const a = rotationEligible(s, s.group.rotationMode), list = p.sequence; if (!Array.isArray(list) || list.length !== a.length || new Set(list).size !== list.length || list.some(x => !a.includes(x))) fail('INVALID_SEQUENCE'); s.group.sequence = list; }
       else if (p.rotationMode !== undefined) s.group.sequence = rotationEligible(s, s.group.rotationMode);
@@ -126,7 +144,7 @@ export function command(s: GroupState, uid: string, action: string, p: Record<st
     }
     case 'order': {
       if (!t || t.id !== p.turnId) fail('STALE_TURN', 409); if (!canPropose(s, uid)) fail('FORBIDDEN', 403); if (t.status !== 'waiting') fail('CHOICE_TAKEN', 409);
-      return publish(s, m, validateVenue(p.venue), validateMealDate(p.mealDate), String(p.cutoffAt), now, resolvePayment(s, p.payment));
+      return publish(s, m, validateVenue(p.venue), scheduledOnly(t, validateMealDate(p.mealDate)), String(p.cutoffAt), now, resolvePayment(s, p.payment));
     }
     case 'withdraw': {
       const o = s.orders.find(o => o.id === p.orderId) ?? fail('NOT_FOUND', 404); if (o.authorId !== uid) fail('FORBIDDEN', 403);
@@ -158,7 +176,7 @@ export function command(s: GroupState, uid: string, action: string, p: Record<st
       const options = p.options.map(validateVenue);
       const optionKeys = options.map(v => v.reuseVenueId ? `id:${v.reuseVenueId}` : v.menuUrl ? `url:${v.menuUrl}` : `manual:${v.municipalityCode}:${normalizeSearch(v.name)}`);
       if (new Set(optionKeys).size !== options.length || options.some((v,i) => options.slice(0,i).some(other => v.menuUrl && v.menuUrl === other.menuUrl))) fail('DISTINCT_OPTIONS_REQUIRED');
-      const mealDate = validateMealDate(p.mealDate), cutoffAt = validateCutoff(p.cutoffAt, mealDate, now), voteCutoffAt = validateCutoff(p.voteCutoffAt, mealDate, now); if (voteCutoffAt >= cutoffAt) fail('INVALID_CUTOFF');
+      const mealDate = scheduledOnly(t, validateMealDate(p.mealDate)), cutoffAt = validateCutoff(p.cutoffAt, mealDate, now), voteCutoffAt = validateCutoff(p.voteCutoffAt, mealDate, now); if (voteCutoffAt >= cutoffAt) fail('INVALID_CUTOFF');
       if (p.subgroupId && !s.subgroups.some(g => g.active && g.id === p.subgroupId)) fail('NOT_FOUND', 404);
       const voters = s.members.filter(m => m.active && (!p.subgroupId || m.subgroupId === p.subgroupId)).map(m => m.id); if (!voters.length) fail('NO_ELIGIBLE');
       const previous = s.polls.at(-1); if (previous && ['open', 'decision'].includes(previous.state)) fail('POLL_ACTIVE', 409); if (previous) { s.pollVotes = s.pollVotes.filter(v => v.pollId !== previous.id); previous.eligible = []; }
@@ -172,7 +190,7 @@ export function command(s: GroupState, uid: string, action: string, p: Record<st
     case 'resolve': {
       const poll = s.polls.find(v => v.id === p.pollId) ?? fail('NOT_FOUND', 404); if (poll.authorId !== uid) fail('FORBIDDEN', 403); if (poll.state !== 'decision' || t?.pollId !== poll.id) fail('POLL_CLOSED', 409);
       const option = poll.options.find(v => v.id === p.optionId) ?? fail('INVALID_OPTION'), max = Math.max(...poll.counts); if (max && poll.counts[poll.options.indexOf(option)] !== max) fail('INVALID_OPTION');
-      if (now >= Date.parse(poll.cutoffAt)) { poll.recoveredLate = true; poll.mealDate = validateMealDate(p.mealDate); poll.cutoffAt = validateCutoff(p.cutoffAt, poll.mealDate, now); }
+      if (now >= Date.parse(poll.cutoffAt)) { poll.recoveredLate = true; poll.mealDate = scheduledOnly(t, validateMealDate(p.mealDate)); poll.cutoffAt = validateCutoff(p.cutoffAt, poll.mealDate, now); }
       const o = publish(s, m, option.venue, poll.mealDate, poll.cutoffAt, now, poll.payment, poll.id); poll.state = 'resolved'; poll.orderId = o.id; poll.resolution = max ? 'author_tie' : 'author_zero'; return o;
     }
     case 'payment': {

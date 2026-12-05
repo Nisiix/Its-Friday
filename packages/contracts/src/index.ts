@@ -4,7 +4,7 @@ export type Locale = typeof LOCALES[number];
 export type Theme = 'system' | 'light' | 'dark';
 export type RotationMode = 'user' | 'subgroup';
 export type OrderMode = 'random' | 'admin';
-export type TurnStatus = 'waiting' | 'polling' | 'collecting' | 'completed' | 'passed';
+export type TurnStatus = 'waiting' | 'polling' | 'collecting' | 'completed' | 'passed' | 'skipped';
 
 export class DomainError extends Error {
   readonly code: string;
@@ -50,6 +50,34 @@ export function validateMealDate(value: unknown): string {
     throw new DomainError('INVALID_MEAL_DATE');
   }
   return value;
+}
+
+/** Days of the week of a group's lunches, 1 = Monday … 7 = Sunday; empty means no fixed frequency ("Libera"). */
+export const WORKING_DAYS: readonly number[] = [1, 2, 3, 4, 5];
+
+export function validateMealDays(value: unknown): number[] {
+  if (!Array.isArray(value) || value.some(day => !Number.isInteger(day) || day < 1 || day > 7) || new Set(value).size !== value.length) {
+    throw new DomainError('INVALID_MEAL_DAYS');
+  }
+  return [...value].sort((a, b) => a - b);
+}
+
+export function weekday(date: string): number {
+  return new Date(`${date}T12:00:00Z`).getUTCDay() || 7;
+}
+
+export function addDays(date: string, days: number): string {
+  const day = new Date(`${date}T12:00:00Z`);
+  day.setUTCDate(day.getUTCDate() + days);
+  return day.toISOString().slice(0, 10);
+}
+
+/** First date on or after `from` that falls on one of `days`; undefined when the group has no fixed frequency. */
+export function nextMealDay(days: readonly number[] | undefined, from: string): string | undefined {
+  if (!days?.length) return undefined;
+  let date = from;
+  while (!days.includes(weekday(date))) date = addDays(date, 1);
+  return date;
 }
 
 export function validateCutoff(value: unknown, mealDate: string, now: number): string {

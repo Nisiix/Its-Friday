@@ -41,3 +41,7 @@ test('phone: Oggi stays marked on the group order page',async({page})=>{
   await page.getByRole('button',{name:'Pubblica l’ordine di gruppo',exact:true}).click();await page.getByRole('link',{name:'Invia la mia richiesta',exact:true}).click();await page.waitForURL(/#\/gruppi\//);
   await expect(page.locator('.dock').getByRole('link',{name:'Oggi',exact:true})).toHaveClass(/router-link-exact-active/);
 });
+test('public header fits 320px in five languages',async({page})=>{
+  await page.setViewportSize({width:320,height:740});await page.goto('/');
+  for(const l of ['it','en','de','fr','es'] as const){if(l!=='it')await selectLanguage(page,l);await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),l).toBeTruthy();const link=(await page.locator('header .login-link').boundingBox())!;expect(link.x+link.width,l).toBeLessThanOrEqual(320);}
+});

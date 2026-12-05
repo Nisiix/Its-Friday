@@ -126,12 +126,17 @@ summary { min-height: var(--target); padding: 8px 0; font-weight: 600; cursor: p
 .brand-dot { margin-left: 4px; color: var(--accent); font-size: .55em; }
 .small { font-size: 1.4rem; }
 @media (max-width: 400px) { .brand { font-size: 1.3rem; } }
+/* The narrowest phones: a smaller brand keeps theme, language and login on one row in every language. */
+@media (max-width: 360px) { .brand { font-size: 1.1rem; } }
 
 .avatar-link { display: grid; flex-shrink: 0; border-radius: 50%; }
 .avatar-link img { width: var(--target); height: var(--target); border-radius: 50%; background: var(--soft); object-fit: cover; }
 .login-short { display: none; }
 @media (max-width: 400px) {
-  .login-link { padding-inline: 14px; font-size: .85rem; }
+  .topbar-tools { gap: 4px; }
+  .theme-toggle { width: 56px; padding-inline: 3px; }
+  .theme-glyph { width: 28px; height: 28px; padding: 6px; }
+  .login-link { padding-inline: 10px; font-size: .85rem; }
   .login-long { display: none; }
   .login-short { display: inline; }
 }
@@ -264,7 +269,8 @@ footer span { flex: 1 1 240px; }
 .town-panel :is(p, .field) { margin: 0; }
 .town-panel .text-button { justify-self: start; }
 .town-nearby { display: grid; gap: 8px; }
-@media (max-width: 600px) { .town-panel { position: fixed; top: var(--sticky-top); left: var(--gutter); right: var(--gutter); width: auto; max-width: none; } }
+/* Fixed under the header on a phone; it scrolls inside when the screen is short. */
+@media (max-width: 600px) { .town-panel { position: fixed; top: var(--sticky-top); left: var(--gutter); right: var(--gutter); width: auto; max-width: none; max-height: calc(100dvh - var(--sticky-top) - 12px); overflow-y: auto; } }
 
 /* Dialog: centred by the browser; on a phone a sheet that rises from the bottom. */
 .modal {

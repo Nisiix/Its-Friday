@@ -1,8 +1,7 @@
-import {test} from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
+import {test} from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {rankTowns} from '../../apps/web/src/town-distance.ts';
 const towns=JSON.parse(readFileSync('packages/comuni/comuni.json','utf8')).items as {code:string;name:string}[];
 const points=JSON.parse(readFileSync('packages/comuni/coordinate.json','utf8')).items as Record<string,[number,number,number]>;
-// Same ranking as apps/web/src/towns.ts: distance from the centre minus the size of the town.
-const nearest=(lat:number,lng:number)=>{const k=Math.cos(lat*Math.PI/180);let best='',min=Infinity;for(const code in points){const [y,x,r]=points[code],gap=Math.hypot((y-lat)*111.2,(x-lng)*111.2*k)-r;if(gap<min){min=gap;best=code;}}return min<10?towns.find(t=>t.code===best)?.name:undefined;};
+const nearest=(lat:number,lng:number)=>towns.find(t=>t.code===rankTowns(points,lat,lng)[0])?.name;
 test('town coordinates cover the list and stay inside Italy',()=>{
   const missing=towns.filter(t=>!points[t.code]);assert.ok(missing.length<=5,`senza coordinate: ${missing.map(t=>t.name).join(', ')}`);
   for(const [code,[lat,lng,radius]] of Object.entries(points)){assert.ok(towns.some(t=>t.code===code),code);assert.ok(lat>35&&lat<47.2&&lng>6.5&&lng<18.6&&radius>0&&radius<25,`${code} ${lat} ${lng} ${radius}`);}

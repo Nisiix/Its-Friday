@@ -1,15 +1,13 @@
 <script setup lang="ts">
-import { computed,onMounted,watch,ref } from 'vue';import TutorialPlayer from '../components/TutorialPlayer.vue';import {useRoute,useRouter} from 'vue-router';
+import { onMounted,watch,ref } from 'vue';import TutorialPlayer from '../components/TutorialPlayer.vue';import {useRoute,useRouter} from 'vue-router';
 import {t,language} from '../i18n.ts';import {api,config,token,profile,groups,activeId,refresh,run,effectiveTheme,bootstrap,theme} from '../state.ts';
-declare const __BUILD_REVISION__:string;
 declare global {interface Window{google?:any}}
-const route=useRoute(),router=useRouter(),google=ref<HTMLElement>(),unavailable=ref(false),hasVideo=ref(false);
-const videoBase=computed(()=>`/tutorial/${__BUILD_REVISION__}/${language.value}/${effectiveTheme.value}`);
+const route=useRoute(),router=useRouter(),google=ref<HTMLElement>(),unavailable=ref(false);
 async function login(){await bootstrap();if(!config.value.googleClientId||config.value.googleClientId.startsWith('CONFIGURE')){unavailable.value=true;return;}if(!window.google){await new Promise<void>((resolve,reject)=>{let script=document.querySelector<HTMLScriptElement>('script[data-google]');if(!script){script=document.createElement('script');script.dataset.google='true';script.src='https://accounts.google.com/gsi/client';script.async=true;document.head.append(script);}script.onload=()=>resolve();script.onerror=reject;});}
- const challenge=await api('/auth/challenge','POST',{});window.google.accounts.id.initialize({client_id:config.value.googleClientId,nonce:challenge.nonce,callback:(response:any)=>run(async()=>{token.value=response.credential;await api('/session/google','POST',{nonce:challenge.nonce,initialLocale:language.value,initialTheme:theme.value});await refresh();const next=typeof route.query.next==='string'&&route.query.next.startsWith('/')&&!route.query.next.startsWith('//')?route.query.next:'/app';await router.push(next);})});if(google.value){google.value.replaceChildren();window.google.accounts.id.renderButton(google.value,{theme:effectiveTheme.value==='dark'?'filled_black':'outline',size:'large',locale:language.value,text:'signin_with',width:280});}}
+ const challenge=await api('/auth/challenge','POST',{});window.google.accounts.id.initialize({client_id:config.value.googleClientId,nonce:challenge.nonce,callback:(response:any)=>run(async()=>{token.value=response.credential;const ready=refresh(await api('/session/google','POST',{nonce:challenge.nonce,initialLocale:language.value,initialTheme:theme.value})),next=typeof route.query.next==='string'&&route.query.next.startsWith('/')&&!route.query.next.startsWith('//')?route.query.next:'/app';await Promise.all([router.push(next),ready]);})});if(google.value){google.value.replaceChildren();window.google.accounts.id.renderButton(google.value,{theme:effectiveTheme.value==='dark'?'filled_black':'outline',size:'large',locale:language.value,text:'signin_with',width:280});}}
 watch(()=>route.path,()=>{if(route.path==='/accedi')login().catch(()=>unavailable.value=true);});
 watch([language,effectiveTheme],()=>{if(route.path==='/accedi')login().catch(()=>{});});
-onMounted(async()=>{if(route.path==='/accedi')login().catch(()=>unavailable.value=true);try{const r=await fetch(`${videoBase.value}/transcript.txt`);hasVideo.value=r.ok&&r.headers.get('content-type')?.includes('text/plain')===true;}catch{}});
+onMounted(()=>{if(route.path==='/accedi')login().catch(()=>unavailable.value=true);});
 </script>
 <template>
  <section v-if="route.path==='/accedi'" class="login-page"><p class="eyebrow">It's Friday</p><h1>{{t('signin')}}</h1><p>{{t('registration')}}</p><div ref="google" class="google-button"></div><p v-if="unavailable" class="message">{{t('notConfigured')}}</p><p class="muted">{{t('loginPrivacy')}}</p><RouterLink to="/privacy">{{t('privacy')}}</RouterLink><RouterLink to="/">{{t('back')}}</RouterLink></section>

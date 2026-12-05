@@ -1,20 +1,18 @@
 import type { PersonalOrder, SummaryItem, VenueSnapshot } from '../../../packages/contracts/src/models.ts';
 import { localDate, validateMealDate, validatePriceCents } from '../../../packages/contracts/src/index.ts';
-import { fail, iso, safeUrl, text } from './domain.ts';
+import { fail, iso, text, venueInput } from './domain.ts';
 import { digest } from './repository.ts';
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 type Commune = { code: string; name: string };
 
 export function validatePersonal(p: Record<string, unknown>, communes: Map<string, Commune>): Omit<PersonalOrder, 'id' | 'createdAt'> {
-  const v = (p.venue ?? {}) as Record<string, unknown>, c = communes.get(String(v.municipalityCode));
-  if (!c) fail('INVALID_MUNICIPALITY');
-  const menuUrl = safeUrl(v.menuUrl); if (!menuUrl) fail('MENU_LINK_REQUIRED');
+  const input = venueInput((p.venue ?? {}) as Record<string, unknown>, communes);
   const mealDate = validateMealDate(p.mealDate), ahead = new Date(); ahead.setFullYear(ahead.getFullYear() + 1);
   if (mealDate < '2000-01-01' || mealDate > localDate(ahead)) fail('INVALID_MEAL_DATE');
   const stars = p.stars; if (typeof stars !== 'number' || !Number.isInteger(stars) || stars < 1 || stars > 5) fail('INVALID_STARS');
   const note = typeof p.note === 'string' && p.note.trim() ? text(p.note, 1000) : '';
-  const venue: VenueSnapshot = { name: text(v.name, 160), menuUrl, municipalityCode: c!.code, municipalityName: c!.name, delivery: [] };
+  const venue: VenueSnapshot = { ...input, delivery: [] };
   return { venue, mealDate, itemsText: text(p.itemsText, 1000), priceCents: validatePriceCents(p.priceCents), stars: stars as number, note };
 }
 

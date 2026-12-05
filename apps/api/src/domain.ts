@@ -35,6 +35,12 @@ export function safeUrl(value: unknown): string | undefined {
   if (u.protocol !== 'https:' || u.username || u.password || u.port || !u.hostname.includes('.') || /^(?:\d{1,3}\.){3}\d{1,3}$|(?:^|\.)localhost$|\.local$|\.internal$/i.test(u.hostname) || u.hostname.includes(':')) fail('INVALID_URL');
   u.hash = ''; return u.href;
 }
+/** What a person types for a venue, for group and individual orders alike: town from the catalogue, mandatory https menu link, name. */
+export function venueInput(v: Record<string, unknown>, communes: Map<string, { code: string; name: string }>) {
+  const c = communes.get(String(v.municipalityCode)) ?? fail('INVALID_MUNICIPALITY');
+  const menuUrl = safeUrl(v.menuUrl) ?? fail('MENU_LINK_REQUIRED');
+  return { name: text(v.name, 160), menuUrl, municipalityCode: c.code, municipalityName: c.name };
+}
 export function validateVenue(value: unknown): VenueSnapshot {
   const v = value as Partial<VenueSnapshot>;
   if (!v || typeof v !== 'object' || !/^\d{6}$/.test(String(v.municipalityCode))) fail('INVALID_MUNICIPALITY');

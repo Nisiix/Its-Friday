@@ -1,7 +1,7 @@
 import type { Env } from './env.ts';
 import type { GroupState, Identity, Profile, VenueSnapshot } from '../../../packages/contracts/src/models.ts';
 import { DomainError, LOCALES, normalizeSearch } from '../../../packages/contracts/src/index.ts';
-import { advance, command, creator, fail, orderMode, id, member, orderDetail, safeUrl, text, view } from './domain.ts';
+import { advance, command, creator, fail, orderMode, id, member, orderDetail, text, venueInput, view } from './domain.ts';
 import { canonical, digest, Repository, SQL_NOW } from './repository.ts';
 import { identity as googleIdentity, limited, verifyLoginNonce } from './auth.ts';
 import { beginVerification, connection, link, syncOne } from './sheets.ts';
@@ -103,7 +103,7 @@ export function createHandler(verify:typeof googleIdentity=googleIdentity,clockS
       const poll=tail.match(/^\/polls\/([^/]+)(?:\/(votes|resolve))?$/);if(poll){payload.pollId=poll[1];if(request.method==='DELETE')action='cancelPoll';if(request.method==='POST')action=poll[2]==='votes'?'vote':poll[2]==='resolve'?'resolve':'';}
       if(!action)fail('NOT_FOUND',404);
       const replay=await repo.receipt(gid,uid,action,operationKey,await digest(canonical(p)));if(replay!==undefined)return json(replay,['order','meal','review','poll'].includes(action)?201:200);
-      const venue=async(raw:unknown)=>{const v=raw as Record<string,unknown>;if(!v||typeof v!=='object')fail('INVALID_INPUT');const c=communes.get(String(v.municipalityCode));if(!c)fail('INVALID_MUNICIPALITY');const u=safeUrl(v.menuUrl);if(!u)fail('MENU_LINK_REQUIRED');const previous=v.reuseVenueId?s.venues.find(x=>x.id===v.reuseVenueId&&x.municipalityCode===c!.code&&x.menuUrl===u):undefined;if(v.reuseVenueId&&!previous)fail('INVALID_VENUE');const merged={...previous};if(merged.city&&normalizeSearch(merged.city)!==normalizeSearch(c!.name)&&v.branchVerified!==true)fail('BRANCH_CONFIRMATION_REQUIRED');return {...merged,name:text(v.name,160),menuUrl:u,municipalityCode:c!.code,municipalityName:c!.name,reuseVenueId:previous?.id};};
+      const venue=async(raw:unknown)=>{const v=raw as Record<string,unknown>;if(!v||typeof v!=='object')fail('INVALID_INPUT');const input=venueInput(v,communes),previous=v.reuseVenueId?s.venues.find(x=>x.id===v.reuseVenueId&&x.municipalityCode===input.municipalityCode&&x.menuUrl===input.menuUrl):undefined;if(v.reuseVenueId&&!previous)fail('INVALID_VENUE');return {...previous,...input,reuseVenueId:previous?.id};};
       if(action==='order')payload.venue=await venue(p.venue);
       if(action==='poll'){if(!Array.isArray(p.options)||p.options.length<2||p.options.length>3)fail('POLL_OPTIONS_REQUIRED');payload.options=await Promise.all((p.options as unknown[]).map(venue));}
       const result=await repo.mutate(gid,uid,action,operationKey,p,(s,n)=>command(s,uid,action,payload,n),s=>commandDeadline(s,action,payload));

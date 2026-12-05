@@ -9,13 +9,15 @@ export async function digest(value: string) { return [...new Uint8Array(await cr
 export function canonical(value: unknown): string { if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`; if (value && typeof value === 'object') return `{${Object.entries(value).sort(([a],[b]) => a.localeCompare(b)).map(([k,v]) => `${json(k)}:${canonical(v)}`).join(',')}}`; return json(value) ?? 'null'; }
 
 export class Repository {
-  readonly db:D1Database;readonly clockSql:string;
+  readonly db:D1Database;readonly clockSql:string;private at?:number;
   constructor(db: D1Database, clockSql = SQL_NOW) {this.db=db;this.clockSql=clockSql;}
-  async now(): Promise<number> { return (await this.db.prepare(`SELECT ${this.clockSql} AS now`).first<{now:number}>())!.now; }
+  /** One clock read per instance (one instance per request). save() still compares the live clock with the deadline in SQL; a lost race clears this so the retry reads the time again. */
+  async now(): Promise<number> { return this.at ??= (await this.db.prepare(`SELECT ${this.clockSql} AS now`).first<{now:number}>())!.now; }
   async profile(identity: Identity,initial:Partial<Pick<Profile,'locale'|'theme'>>={}): Promise<Profile> {
+    const read=()=>this.db.prepare('SELECT body FROM profiles WHERE google_sub=?').bind(identity.sub).first<{body:string}>(),found=await read();if(found)return JSON.parse(found.body);
     const body: Profile = { id: id(), name: identity.name, email: identity.email, locale: initial.locale??'it', theme: initial.theme??'system', preferences: [], avatarUrl: identity.picture, createdAt: iso(await this.now()) };
     await this.db.prepare('INSERT INTO profiles(id,google_sub,email,body) VALUES(?,?,?,?) ON CONFLICT(google_sub) DO NOTHING').bind(body.id,identity.sub,identity.email,json(body)).run();
-    return JSON.parse((await this.db.prepare('SELECT body FROM profiles WHERE google_sub=?').bind(identity.sub).first<{body:string}>())!.body);
+    return JSON.parse((await read())!.body);
   }
   async updateProfile(uid: string, patch: Partial<Profile>): Promise<Profile> {
     const row = await this.db.prepare('SELECT body FROM profiles WHERE id=?').bind(uid).first<{body:string}>(); if (!row) fail('NOT_FOUND',404);
@@ -82,14 +84,14 @@ export class Repository {
   }
   async refreshed(gid:string,uid:string):Promise<GroupState>{
     for(let i=0;i<3;i++){ const before=await this.load(gid,uid), after=structuredClone(before); advance(after,await this.now()); if(json(before)===json(after)) return before;
-      try{await this.save(before,after,uid,'advance',id(),'auto',{});return after;}catch(e){if(!String(e).includes('CHECK constraint')) throw e;}
+      try{await this.save(before,after,uid,'advance',id(),'auto',{});return after;}catch(e){if(!String(e).includes('CHECK constraint')) throw e;this.at=undefined;}
     }return fail('CONCURRENT_CHANGE',409);
   }
   async mutate(gid:string,uid:string,action:string,key:string,payload:unknown,mutate:(s:GroupState,now:number)=>unknown,deadline?:(s:GroupState)=>string|undefined):Promise<unknown>{
     const hash=await digest(canonical(payload));
     for(let i=0;i<3;i++){const before=await this.refreshed(gid,uid);member(before,uid);const found=await this.receipt(gid,uid,action,key,hash);if(found!==undefined)return found;
       const after=structuredClone(before), result=mutate(after,await this.now());
-      try{await this.save(before,after,uid,action,key,hash,result,deadline?.(before));return await this.receipt(gid,uid,action,key,hash);}catch(e){if(!String(e).includes('CHECK constraint')&&!String(e).includes('UNIQUE constraint'))throw e;}
+      try{await this.save(before,after,uid,action,key,hash,result,deadline?.(before));return await this.receipt(gid,uid,action,key,hash);}catch(e){if(!String(e).includes('CHECK constraint')&&!String(e).includes('UNIQUE constraint'))throw e;this.at=undefined;}
     }return fail('CONCURRENT_CHANGE',409);
   }
 }

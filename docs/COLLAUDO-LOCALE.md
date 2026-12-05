@@ -1,6 +1,6 @@
 # Collaudo locale
 
-Data: 4 dicembre 2026. Build candidata: `local-1c5660a3a9bfbb91`. Ambiente Windows locale, Node/Playwright/workerd; nessun deploy remoto. I file di test contengono esclusivamente dati sintetici.
+Data: 5 dicembre 2026, dopo l’integrazione del lavoro Codex residuo con `main` (PR 1 e 2). Build candidata: `local-a374a2563ef2487a`. Ambiente Linux in cloud, Node/Playwright Chromium/workerd; nessun deploy remoto. I file di test contengono esclusivamente dati sintetici.
 
 ## Verifiche eseguite
 
@@ -8,10 +8,10 @@ Data: 4 dicembre 2026. Build candidata: `local-1c5660a3a9bfbb91`. Ambiente Windo
 | --- | --- | --- |
 | `npm run typecheck` | Superato | Vue/TypeScript e Worker |
 | `npm test` | 26 test superati | Contratti, dominio, parser, sondaggi, backup/ripristino, anteprima prossimo giro e configurazione Android |
-| `npm run test:integration` | 11 test superati | SQLite con adapter D1, HTTP, guardie al commit, ricevute minime e replay, isolamento, suggerimenti locali, indici, import atomico, mock Sheets |
+| `npm run test:integration` | 12 test superati | SQLite con adapter D1, HTTP, guardie al commit, ricevute minime e replay, isolamento, suggerimenti locali, indici, import atomico, mock Sheets |
 | `npm run test:e2e` | 28 test superati | Browser Chromium, quattro formati touch, contrasti, testo 200%, recupero bozze e identità sintetiche |
-| `npm run test:pwa` | Superato | Installabilità Chromium, cache del solo aiuto pubblico e recupero dopo offline |
-| `npm run test:media` | Superato | Player: riproduzione, 45 secondi, 1280×960, lingua/tema e sottotitoli |
+| `npm run test:pwa` | Non rieseguito in questa integrazione | Installabilità Chromium, cache del solo aiuto pubblico e recupero dopo offline |
+| `npm run test:media` | Non rieseguito in questa integrazione | Player: riproduzione, 45 secondi, 1280×960, lingua/tema e sottotitoli |
 | Build unica/Android | Preflight verificato, compilazione non eseguita | Rifiuta configurazione, JDK/SDK e firma mancanti. Nessun APK/AAB generato |
 | Dipendenze npm | 0 vulnerabilità segnalate al controllo | Non equivale a un audit delle dipendenze Maven Android |
 | `npm run build` | Superato | Build Vue, font locali, dataset e revisione |

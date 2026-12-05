@@ -31,7 +31,7 @@ test('backup rejects broken references, duplicate IDs, unsafe links, invalid pri
 test('an unfinished poll becomes an archived result without importing individual votes',()=>{
  const s=createState(profile,'Poll',false,now);command(s,'a','configure',{start:true},now);
  const p=command(s,'a','poll',{turnId:current(s)!.id,options:['Uno','Due'].map(name=>({name,municipalityCode:'058091',municipalityName:'Roma',delivery:[]})),mealDate:'2026-12-04',voteCutoffAt:'2026-12-04T11:00:00Z',cutoffAt:'2026-12-04T12:00:00Z'},now) as any;
- command(s,'a','vote',{pollId:p.id,optionId:p.options[1].id},now);const copy=importBackup(exportBackup(s,now),profile,'Copia',now);
- assert.deepEqual(copy.polls[0].counts,[0,1]);assert.equal(copy.polls[0].state,'cancelled');assert.equal(copy.polls[0].resolution,'backup_import');assert.equal(copy.pollVotes.length,0);assert.equal(copy.polls[0].eligible.length,0);
+ command(s,'a','vote',{pollId:p.id,optionId:p.options[1].id},now);p.recoveredLate=true;const copy=importBackup(exportBackup(s,now),profile,'Copia',now);
+ assert.equal(copy.polls[0].recoveredLate,true);assert.deepEqual(copy.polls[0].counts,[0,1]);assert.equal(copy.polls[0].state,'cancelled');assert.equal(copy.polls[0].resolution,'backup_import');assert.equal(copy.pollVotes.length,0);assert.equal(copy.polls[0].eligible.length,0);
  const row=projection(copy)['Storico sondaggi'][1];assert.equal(row[3],'');assert.equal(row[4],'[0,1]','two-option poll keeps the fixed spreadsheet columns');
 });

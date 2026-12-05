@@ -56,7 +56,24 @@ export class Repository {
   }
   async receipt(gid:string,uid:string,action:string,key:string,hash:string): Promise<unknown|undefined> {
     const row=await this.db.prepare('SELECT hash,result FROM command_receipts WHERE group_id=? AND actor_id=? AND action=? AND key=?').bind(gid,uid,action,key).first<{hash:string;result:string}>();
-    if (!row) return undefined; if (row.hash!==hash) fail('IDEMPOTENCY_CONFLICT',409); return JSON.parse(row.result);
+    if (!row) return undefined; if (row.hash!==hash) fail('IDEMPOTENCY_CONFLICT',409);
+    const result=JSON.parse(row.result);
+    if(!result.$entity)return result; // Existing receipts remain readable after migration.
+    const entities:Record<string,string>={order:'orders',meal:'meal_requests',review:'reviews',poll:'polls',resolve:'orders'};
+    const table=entities[action];
+    if(!table)fail('RECEIPT_UNAVAILABLE',409);
+    const entity=await this.db.prepare(`SELECT body FROM ${table} WHERE group_id=? AND id=?`).bind(gid,result.id).first<{body:string}>();
+    if(!entity)fail('RECEIPT_UNAVAILABLE',409);
+    const body=JSON.parse(entity!.body);
+    // Rebuild the original acknowledgement from immutable entity fields, not its later lifecycle state.
+    if(action==='meal')body.state='valid';
+    if(action==='order'||action==='resolve'){body.state='active';delete body.withdrawnAt;}
+    if(action==='poll'){
+      body.state='open';body.counts=body.options.map(()=>0);body.eligible=result.eligible;
+      body.mealDate=result.mealDate;body.cutoffAt=result.cutoffAt;
+      delete body.orderId;delete body.resolution;delete body.recoveredLate;
+    }
+    return body;
   }
   async save(before:GroupState,after:GroupState, uid:string|undefined, action:string, key:string, hash:string, result:unknown, deadline?:string):Promise<void> {
     const gid=before.group.id, guard=id(), rev=before.group.revision;
@@ -72,7 +89,13 @@ export class Repository {
       if(changed.length)statements.push(this.db.prepare(`INSERT INTO ${tables[k]}(id,group_id,body) SELECT json_extract(value,'$.body.id'),?,CASE WHEN json_extract(value,'$.stamp')=1 THEN json_set(json_extract(value,'$.body'),'$.sentAt',(SELECT accepted_at FROM mutation_guards WHERE id=?)) ELSE json_extract(value,'$.body') END FROM json_each(?) WHERE 1 ORDER BY CAST(key AS INTEGER) ON CONFLICT(group_id,id) DO UPDATE SET body=excluded.body`).bind(gid,guard,json(changed)));
       if(old.size)statements.push(this.db.prepare(`DELETE FROM ${tables[k]} WHERE group_id=? AND id IN(SELECT value FROM json_each(?))`).bind(gid,json([...old.keys()])));
     }
-    if(uid){ const stamp=action==='meal'||action==='review'; statements.push(this.db.prepare(`INSERT INTO command_receipts(group_id,actor_id,action,key,hash,result,created_at) VALUES(?,?,?,?,?,${stamp?"json_set(?,'$.sentAt',(SELECT accepted_at FROM mutation_guards WHERE id=?))":'?'},(SELECT accepted_at FROM mutation_guards WHERE id=?))`).bind(gid,uid,action,key,hash,json(result??{}),...(stamp?[guard]:[]),guard)); }
+    if(uid){
+      const entity=result as Record<string,unknown>|null;
+      const reference=['order','meal','review','poll','resolve'].includes(action)&&typeof entity?.id==='string';
+      const stored=reference?{$entity:1,id:entity!.id,...(action==='poll'?{eligible:entity!.eligible,mealDate:entity!.mealDate,cutoffAt:entity!.cutoffAt}:{})}:result??{};
+      const stamp=!reference&&(action==='meal'||action==='review');
+      statements.push(this.db.prepare(`INSERT INTO command_receipts(group_id,actor_id,action,key,hash,result,created_at) VALUES(?,?,?,?,?,${stamp?"json_set(?,'$.sentAt',(SELECT accepted_at FROM mutation_guards WHERE id=?))":'?'},(SELECT accepted_at FROM mutation_guards WHERE id=?))`).bind(gid,uid,action,key,hash,json(stored),...(stamp?[guard]:[]),guard));
+    }
     statements.push(this.db.prepare('INSERT INTO sheet_outbox(group_id,revision) VALUES(?,?) ON CONFLICT(group_id) DO UPDATE SET revision=excluded.revision,due_at=0').bind(gid,rev+1));
     statements.push(this.db.prepare('INSERT INTO audit_events(id,group_id,actor_id,action,created_at) SELECT ?,?,?,?,accepted_at FROM mutation_guards WHERE id=?').bind(id(),gid,uid??'scheduler',action,guard));
     statements.push(this.db.prepare('DELETE FROM mutation_guards WHERE id=?').bind(guard));

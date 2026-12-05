@@ -169,7 +169,9 @@ export function command(s: GroupState, uid: string, action: string, p: Record<st
 }
 export function orderDetail(s: GroupState, o: Order, uid: string, now: number): OrderDetail {
   const reviews = s.reviews.filter(r => r.orderId === o.id), meals = s.mealRequests.filter(r => r.orderId === o.id && r.state === 'valid');
-  return { ...o, reviews, reviewCount: reviews.length, average: reviewAverage(reviews), participantCount: meals.length, totalCents: meals.reduce((n, r) => n + r.priceCents, 0), myMealRequest: s.mealRequests.find(r => r.orderId === o.id && r.authorId === uid) ?? null, myReview: reviews.find(r => r.authorId === uid) ?? null, collectionOpen: o.state === 'active' && current(s)?.activeOrderId === o.id && now < Date.parse(o.cutoffAt) };
+  return { ...o, reviews, reviewCount: reviews.length, average: reviewAverage(reviews), participantCount: meals.length, totalCents: meals.reduce((n, r) => n + r.priceCents, 0), myMealRequest: s.mealRequests.find(r => r.orderId === o.id && r.authorId === uid) ?? null, myReview: reviews.find(r => r.authorId === uid) ?? null, collectionOpen: o.state === 'active' && current(s)?.activeOrderId === o.id && now < Date.parse(o.cutoffAt),
+    // Whoever chose the venue buys for everyone, so only they get the full list.
+    ...(uid === o.authorId ? { mealRequests: meals } : {}) };
 }
 export function view(s: GroupState, uid: string, now: number): Omit<GroupView, 'progress'> {
   const m = member(s, uid), t = current(s), poll = s.polls.find(p => p.id === t?.pollId), round = s.rounds.find(r => r.id === t?.roundId), next = round?.sequence.slice((t?.position ?? 0) + 1).find(x => eligible(s, round.mode).includes(x));

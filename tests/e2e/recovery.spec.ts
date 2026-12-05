@@ -26,20 +26,20 @@ test('an expired session preserves the meal draft and returns to the same order'
   const me=await (await request.get('http://127.0.0.1:8787/v1/me',{headers:{Authorization:'Bearer fixture-a'}})).json();
   const gid=me.groups[0].id;
   const state=await (await request.get(`http://127.0.0.1:8787/v1/groups/${gid}`,{headers:{Authorization:'Bearer fixture-a'}})).json();
-  const published=await request.post(`http://127.0.0.1:8787/v1/groups/${gid}/turns/${state.turn.id}/orders`,{headers:{Authorization:'Bearer fixture-a','Idempotency-Key':'draft-expiry-order'},data:{venue:{name:'Locale per ricevuta',municipalityCode:'058091'},mealDate:'2026-12-04',cutoffAt:'2026-12-04T12:00:00Z'}});
+  const published=await request.post(`http://127.0.0.1:8787/v1/groups/${gid}/turns/${state.turn.id}/orders`,{headers:{Authorization:'Bearer fixture-a','Idempotency-Key':'draft-expiry-order'},data:{venue:{name:'Locale per ricevuta',municipalityCode:'058091',menuUrl:'https://www.justeat.it/restaurants-prova/menu'},mealDate:'2026-12-04',cutoffAt:'2026-12-04T12:00:00Z'}});
   expect(published.ok()).toBeTruthy();
   await login(page);
-  await page.getByRole('link',{name:'Invia richiesta',exact:true}).click();
-  await page.getByLabel('Cosa ordina',{exact:true}).fill('Margherita e acqua');
+  await page.getByRole('link',{name:'Invia la mia richiesta',exact:true}).click();
+  await page.getByLabel('Cosa vuoi ordinare',{exact:true}).fill('Margherita e acqua');
   await page.getByLabel('Prezzo (€)',{exact:true}).fill('9,50');
   await page.route('**/meal-requests',route=>route.fulfill({status:401,json:{error:{code:'UNAUTHENTICATED'}}}));
-  await page.getByRole('button',{name:'Invia richiesta',exact:true}).click();
+  await page.getByRole('button',{name:'Invia la mia richiesta',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Entra con il tuo account Google'})).toBeVisible();
   await page.unroute('**/meal-requests');
   await page.getByRole('button',{name:'Accedi con Google',exact:true}).click();
-  await expect(page.getByLabel('Cosa ordina',{exact:true})).toHaveValue('Margherita e acqua');
+  await expect(page.getByLabel('Cosa vuoi ordinare',{exact:true})).toHaveValue('Margherita e acqua');
   await expect(page.getByLabel('Prezzo (€)',{exact:true})).toHaveValue('9,50');
-  await page.getByRole('button',{name:'Invia richiesta',exact:true}).click();
+  await page.getByRole('button',{name:'Invia la mia richiesta',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Richiesta inviata',exact:true})).toBeVisible();
 });
 
@@ -47,7 +47,7 @@ test('a poll closes on the open page and creates only its winning restaurant',as
   const headers={Authorization:'Bearer fixture-a','Idempotency-Key':'poll-browser-create'};
   const me=await (await request.get('http://127.0.0.1:8787/v1/me',{headers})).json(),gid=me.groups[0].id;
   const state=await (await request.get(`http://127.0.0.1:8787/v1/groups/${gid}`,{headers})).json();
-  const response=await request.post(`http://127.0.0.1:8787/v1/groups/${gid}/turns/${state.turn.id}/polls`,{headers,data:{options:['Primo','Secondo','Terzo'].map(name=>({name,municipalityCode:'058091'})),mealDate:'2026-12-04',voteCutoffAt:'2026-12-04T10:01:00Z',cutoffAt:'2026-12-04T12:00:00Z'}});
+  const response=await request.post(`http://127.0.0.1:8787/v1/groups/${gid}/turns/${state.turn.id}/polls`,{headers,data:{options:['Primo','Secondo','Terzo'].map(name=>({name,municipalityCode:'058091',menuUrl:`https://www.justeat.it/restaurants-${name.toLowerCase()}/menu`})),mealDate:'2026-12-04',voteCutoffAt:'2026-12-04T10:01:00Z',cutoffAt:'2026-12-04T12:00:00Z'}});
   expect(response.ok()).toBeTruthy();
   await page.clock.install({time:new Date(now)});
   await login(page,'b');
@@ -55,7 +55,7 @@ test('a poll closes on the open page and creates only its winning restaurant',as
   await expect(page.getByText('Voto registrato',{exact:true})).toBeVisible();
   await request.post('http://127.0.0.1:8787/__fixture/time',{data:{now:now+60000}});
   await page.clock.fastForward(60000);
-  await expect(page.locator('.turn-card h1')).toHaveText('Secondo');
+  await expect(page.locator('.turn-card h1')).toHaveText('Secondo ↗');
   await expect(page.getByRole('button',{name:'Vota',exact:true})).toHaveCount(0);
   const result=await (await request.get(`http://127.0.0.1:8787/v1/groups/${gid}`,{headers})).json();
   expect(result.currentOrder.venue.name).toBe('Secondo');

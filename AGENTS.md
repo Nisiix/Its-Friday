@@ -14,3 +14,9 @@
 - Se l’autore di un sondaggio non è più attivo, il creatore può annullarlo senza scegliere il vincitore.
 - Mobile confermato: PWA installabile e Android TWA per Play Store; Internet necessario per accesso e invii. La cache non conserva dati personali e non accoda ordini offline.
 - `npm run build:all` genera web e Android dopo il preflight degli strumenti/firma. Non dichiarare compilato un APK/AAB sulla base dei soli test web/configurazione; pubblicazione Cloudflare e Play Store restano distinte dalla build.
+
+## Squadra di agenti
+
+- Definizioni in `.claude/agents/`: `product-manager` (direzione, priorità, chiarezza; non scrive codice) e tre sviluppatori, `sviluppatore-codice`, `sviluppatore-testi`, `sviluppatore-interfaccia`.
+- Ogni sviluppatore implementa la propria area e revisiona il lavoro degli altri due. Una modifica entra solo con l'approvazione di almeno 2 su 3.
+- Ogni agente ha una memoria di progetto per la propria area di competenza (prodotto, codice, testi, interfaccia): la riceve all'inizio del lavoro e indica alla fine cosa aggiungere. Un agente nuovo nasce con la sua area e la sua memoria.

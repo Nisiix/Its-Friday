@@ -1,4 +1,4 @@
-import { DomainError, localDate, normalizeSearch, reviewAverage, validateCutoff, validateMealDate, validatePriceCents, validateReview } from '../../../packages/contracts/src/index.ts';
+import { DomainError, localDate, normalizeSearch, reviewAverage, validateCutoff, validateMealDate, validatePriceCents, validateReview, venueNameFromLink } from '../../../packages/contracts/src/index.ts';
 import type { OrderMode } from '../../../packages/contracts/src/index.ts';
 import type { GroupState, GroupView, Member, Order, OrderDetail, Poll, Profile, Turn, VenueSnapshot } from '../../../packages/contracts/src/models.ts';
 export const id = () => crypto.randomUUID();
@@ -34,6 +34,13 @@ export function safeUrl(value: unknown): string | undefined {
   let u: URL; try { u = new URL(String(value)); } catch { return fail('INVALID_URL'); }
   if (u.protocol !== 'https:' || u.username || u.password || u.port || !u.hostname.includes('.') || /^(?:\d{1,3}\.){3}\d{1,3}$|(?:^|\.)localhost$|\.local$|\.internal$/i.test(u.hostname) || u.hostname.includes(':')) fail('INVALID_URL');
   u.hash = ''; return u.href;
+}
+/** What a person types for a venue, for group and individual orders alike: town from the catalogue, mandatory https menu link, name. */
+export function venueInput(v: Record<string, unknown>, communes: Map<string, { code: string; name: string }>) {
+  const c = communes.get(String(v.municipalityCode)) ?? fail('INVALID_MUNICIPALITY');
+  const menuUrl = safeUrl(v.menuUrl) ?? fail('MENU_LINK_REQUIRED');
+  // A recognised delivery-platform link names the venue by itself; any other link needs the name.
+  return { name: text(typeof v.name === 'string' && v.name.trim() ? v.name : venueNameFromLink(menuUrl), 160), menuUrl, municipalityCode: c.code, municipalityName: c.name };
 }
 export function validateVenue(value: unknown): VenueSnapshot {
   const v = value as Partial<VenueSnapshot>;
@@ -163,7 +170,9 @@ export function command(s: GroupState, uid: string, action: string, p: Record<st
 }
 export function orderDetail(s: GroupState, o: Order, uid: string, now: number): OrderDetail {
   const reviews = s.reviews.filter(r => r.orderId === o.id), meals = s.mealRequests.filter(r => r.orderId === o.id && r.state === 'valid');
-  return { ...o, reviews, reviewCount: reviews.length, average: reviewAverage(reviews), participantCount: meals.length, totalCents: meals.reduce((n, r) => n + r.priceCents, 0), myMealRequest: s.mealRequests.find(r => r.orderId === o.id && r.authorId === uid) ?? null, myReview: reviews.find(r => r.authorId === uid) ?? null, collectionOpen: o.state === 'active' && current(s)?.activeOrderId === o.id && now < Date.parse(o.cutoffAt) };
+  return { ...o, reviews, reviewCount: reviews.length, average: reviewAverage(reviews), participantCount: meals.length, totalCents: meals.reduce((n, r) => n + r.priceCents, 0), myMealRequest: s.mealRequests.find(r => r.orderId === o.id && r.authorId === uid) ?? null, myReview: reviews.find(r => r.authorId === uid) ?? null, collectionOpen: o.state === 'active' && current(s)?.activeOrderId === o.id && now < Date.parse(o.cutoffAt),
+    // Whoever chose the venue buys for everyone, so only they get the full list.
+    ...(uid === o.authorId ? { mealRequests: meals } : {}) };
 }
 export function view(s: GroupState, uid: string, now: number): Omit<GroupView, 'progress'> {
   const m = member(s, uid), t = current(s), poll = s.polls.find(p => p.id === t?.pollId), round = s.rounds.find(r => r.id === t?.roundId), next = round?.sequence.slice((t?.position ?? 0) + 1).find(x => eligible(s, round.mode).includes(x));

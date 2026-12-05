@@ -101,3 +101,21 @@ export function resolveLocale(languages: readonly string[]): Locale {
   }
   return 'en';
 }
+
+/** Venue name read from the address of a Just Eat, Deliveroo or Glovo venue page; '' for any other link. Nothing is fetched. */
+export function venueNameFromLink(link: string): string {
+  let url: URL; try { url = new URL(link.trim()); } catch { return ''; }
+  const host = url.hostname.replace(/^www\./, ''), parts = url.pathname.split('/').filter(Boolean), menu = parts.indexOf('menu');
+  let slug: string | undefined;
+  // justeat.it/restaurants-<slug>/menu, just-eat.ch/<lang>/menu/<slug>
+  if (/^just-?eat\.(?:co\.)?[a-z]{2,3}$/.test(host)) slug = parts[0]?.match(/^restaurants-(.+)$/)?.[1] ?? (menu >= 0 && menu <= 1 && parts.length === menu + 2 ? parts[menu + 1] : undefined);
+  // deliveroo.it/[<lang>/]menu/<city>/<area>/<slug>
+  else if (/^deliveroo\.(?:com?\.)?[a-z]{2,3}$/.test(host)) slug = menu >= 0 && menu <= 1 && parts.length === menu + 4 ? parts[menu + 3] : undefined;
+  // glovoapp.com/<a>/<b>/<city>/<slug>/ or …/<city>/stores/<slug>; category pages carry an underscore
+  else if (host === 'glovoapp.com') slug = parts[3] === 'stores' ? parts[4] : parts.length === 4 && /^(?!categories$)[^_]+$/.test(parts[3]) ? parts[3] : undefined;
+  if (!slug) return '';
+  let words: string[]; try { words = decodeURIComponent(slug).split(/[-\s]+/).filter(Boolean); } catch { return ''; }
+  // Glovo closes the slug with a three-letter city code (…-mil in /milano/): not part of the name.
+  if (host === 'glovoapp.com' && words.length > 1 && words.at(-1)!.length === 3 && parts[2].startsWith(words.at(-1)!)) words.pop();
+  return words.map(w => w[0].toUpperCase() + w.slice(1)).join(' ').slice(0, 160);
+}

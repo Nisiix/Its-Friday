@@ -334,7 +334,7 @@ Fonti: [Google, verifica ID token](https://developers.google.com/identity/gsi/we
 | `WORKSPACE_DESTINATIONS` | Vars Worker | No | Allowlist tecnica di domini, Drive e cartelle autorizzati |
 | `PRIVACY_CONTROLLER`, `PRIVACY_CONTACT`, `PRIVACY_POLICY` | Vars Worker | No | Titolare, contatto e informativa completa in testo semplice; obbligatori in produzione |
 | `SHEETS_SYNC_ENABLED` | Vars Worker | No | Attivazione controllata del processore outbox |
-| `PREVIEW_SIGNING_KEY` | Secret Worker per ambiente | Sì | Ricevute brevi di anteprima legate a utente e URL |
+| `PREVIEW_SIGNING_KEY` | Secret Worker per ambiente | Sì | Firma dei token di invito |
 | `GOOGLE_SERVICE_ACCOUNT_JSON` | Secret Worker per ambiente | Sì | Chiave e identità del servizio per Sheets/Drive |
 | `CLOUDFLARE_API_TOKEN` | Secret GitHub environment | Sì | Deploy/migrazioni CI; non serve all'app in runtime |
 | `CLOUDFLARE_ACCOUNT_ID` | Configurazione o variabile CI | No | Account di destinazione |
@@ -591,3 +591,7 @@ Per ogni incidente conservare solo request ID, commit, ambiente, orario UTC, cat
 - [ ] Privacy completata con soggetti e conservazione reali; impostazioni territoriali verificate, non presunte.
 - [ ] Guida utente dell'app priva di account Cloudflare, Wrangler, binding, token e comandi di gestione infrastrutturale.
 - [ ] Verbale separa test con fixture, test su Cloudflare e test reali Google/Just Eat. Nessuna casella è completata solo perché descritta in questo documento.
+
+## Eliminazione di un account
+
+La richiesta arriva per email e si esegue a mano. Gli ordini individuali (`personal_orders`) hanno `ON DELETE CASCADE` sul profilo: `DELETE FROM profiles WHERE id=?` li rimuove insieme al profilo. Le righe nei gruppi (membri, richieste, recensioni) non dipendono dal profilo e vanno trattate secondo l’informativa.

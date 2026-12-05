@@ -38,7 +38,7 @@ Gli ordini funzionano in D1 anche lasciando `SHEETS_SYNC_ENABLED` a `false`.
 ```
 
 5. Il dominio viene confrontato con `hd` del creatore verificato. Per i file fuori dai Drive condivisi si controllano la cartella padre diretta e un proprietario del dominio. Un'etichetta digitata dall'utente non autorizza una cartella. Staging e produzione devono usare destinazioni separate.
-6. Nell'app, il creatore apre Impostazioni, sceglie **Città**, inserisce dominio e link del file e avvia la verifica. Crea la scheda `_ItsFriday`, inserisce il codice in A1 e conferma il collegamento entro dieci minuti.
+6. Nell'app, il creatore apre Impostazioni, sceglie il **Gruppo attivo**, inserisce dominio e link del file e avvia la verifica. Crea la scheda `_ItsFriday`, inserisce il codice in A1 e conferma il collegamento entro dieci minuti.
 7. Abilitare la sync nelle vars e ridistribuire staging. Verificare due richieste da 9,50 € e 8,00 €: due righe, valori numerici e totale 17,50 €. Provare revoca dell'accesso, retry e recupero di un esito incerto secondo la guida tecnica.
 
 Le aree gestite vengono ricostruite da D1. Gli altri fogli del file non vengono modificati. Dopo un esito di scrittura incerto non forzare l'outbox con modifiche SQL: usare la procedura di riconciliazione.

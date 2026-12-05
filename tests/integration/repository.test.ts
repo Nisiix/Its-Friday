@@ -20,3 +20,7 @@ test('commit deadlines also protect withdrawal and poll creation when a request 
  await assert.rejects(()=>new Repository(db,String(now+3600000)).save(active,withdrawn,p.id,'withdraw','queued-withdraw','hash',{},commandDeadline(active,'withdraw',{orderId:order.id})));
  assert.equal((await repo.load(s.group.id)).orders[0].state,'active');
 });
+test('one clock read per repository and no write for a known profile',async()=>{const {db}=database(),seen:string[]=[],counting={...db,prepare:(sql:string)=>{seen.push(sql);return db.prepare(sql);}} as D1Database;
+  await new Repository(counting).profile(identity);const repo=new Repository(counting);seen.length=0;
+  assert.equal(await repo.now(),await repo.now());await repo.profile(identity);assert.deepEqual(seen.map(s=>s.split(' ')[0]),['SELECT','SELECT']);
+});

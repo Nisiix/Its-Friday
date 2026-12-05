@@ -573,7 +573,7 @@ Fonti: [Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/
 
 I log applicativi emettono request ID, durata, stato HTTP, metodo e categoria dell’endpoint, senza ID di gruppo, percorsi completi o query. Usare queste categorie per diagnosticare aumenti di 401/403/429/5xx e richieste lente; collegare allarmi e metriche nel proprio ambiente dopo aver misurato una baseline. Non derivare da questi log la CPU Free, le righe D1 o il volume dell’arretrato: vanno letti nelle metriche del servizio.
 
-La migrazione `0003_job_indexes.sql` aggiunge indici senza cancellare dati. Applicare tutte le migrazioni in ordine anche nei collaudi; non eseguire soltanto `0001_initial.sql`. Le tabelle residue non sono rimosse prima di averne verificato il contenuto.
+La migrazione `0003_job_indexes.sql` sostituisce l’indice generico `outbox_due` con `outbox_ready`, parziale e coprente, senza cancellare dati. Turni e sondaggi usano già `turn_current` e la chiave primaria: non si creano indici duplicati. Applicare tutte le migrazioni in ordine anche nei collaudi; non eseguire soltanto `0001_initial.sql`. Le tabelle residue non sono rimosse prima di averne verificato il contenuto.
 
 Le nuove ricevute tecniche referenziano le entità: non cancellare righe applicative senza includerle nella politica di conservazione dei replay. Le ricevute pregresse rimangono leggibili; questa modifica non introduce cancellazione automatica o modifica dei tempi di conservazione.
 

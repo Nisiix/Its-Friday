@@ -148,7 +148,7 @@ Il backup applicativo ha un limite esplicito di 1 MB/2.000 record. Non è cifrat
 | B4 — Suggerimenti locali | Completata: ricerca normalizzata nel comune selezionato, massimo 12 risultati, selezione esplicita dell’identità del locale. Test HTTP di isolamento e filiali omonime, test browser di riuso senza duplicazione. |
 | B5 — Email esterne | Rifiuto sicuro attivo e spiegato. Serve la scelta esplicita del servizio/modalità di verifica prima di implementare invio e consumo dei codici. |
 | B6 — Flussi e accessibilità | Test browser per amministrazione, account/gruppi, tastiera e caricamenti asincroni; matrice touch esistente. Contrasti dei token nei due temi e reflow con testo 200% verificati. Non sostituiscono lettore di schermo, zoom reale e dispositivi fisici. |
-| C2 — Job | Migrazione `0003_job_indexes.sql`, senza cambiare la prima: indici di stato turno, scadenza sondaggio e outbox pronta. Piano SQLite dell’outbox verificato; processori limitati come prima. Misure remote ed equità dell’arretrato ancora da completare. |
+| C2 — Job | Migrazione `0003_job_indexes.sql`, senza cambiare la prima: un solo indice per ciascuna interrogazione dei job. I turni usano `turn_current` e i sondaggi la chiave primaria, già presenti; l’outbox usa `outbox_ready` (parziale e coprente), che sostituisce `outbox_due`. Piani SQLite verificati; processori limitati come prima. Misure remote ed equità dell’arretrato ancora da completare. |
 | C4 — Ricevute minime | Per nuove creazioni ordine/richiesta/recensione/sondaggio si conserva un riferimento anziché una copia del contenuto. I replay ricostruiscono l’ack originario anche dopo ritiro e risoluzione tardiva. Nessuna cancellazione automatica introdotta. |
 | D2 — Regole condivise | Anteprima e apertura reale del giro usano la stessa funzione; scadenze restano verificate al commit. |
 | D3 — Diagnosi | Log con request ID, durata, stato HTTP, metodo e categoria di endpoint. Nessun ID di gruppo, URL completo, query, piatto, nota o token. Responsabile e allarmi remoti da configurare. |
@@ -157,10 +157,14 @@ Il backup applicativo ha un limite esplicito di 1 MB/2.000 record. Non è cifrat
 ### Attività che rimangono aperte
 
 1. **A, produzione e Android:** configurazioni, prove Google/Sheets/Cloudflare reali, Time Travel, misure Free, firma e dispositivo Android. Richiedono infrastruttura o dati effettivi del responsabile.
-2. **C1, storico e aggregato:** `Repository.load` continua a caricare l’aggregato; la paginazione attuale non limita quel lavoro. Separazione stato corrente/storico e cursori stabili non sono dichiarati completati. La fase C prevede prima una baseline e un volume concordato nella fase A.
+2. **C1, storico e aggregato:** con #2 le letture del gruppo usano porzioni (turno, giro, sondaggio e ordini richiesti) e lo storico è paginato dal server con cursori stabili. Le scritture caricano ancora l’aggregato completo; restano da misurare i volumi concordati nella fase A.
 3. **C2/C3, arretrato e Sheets:** indici e limiti per esecuzione sono predisposti; occorrono baseline di Cron e batch Google prima di scegliere equità/backoff o proiezioni incrementali. Non è stato rimosso il blocco degli invii incerti.
 4. **C4/C5, ciclo di vita e grandi backup:** definire conservazione e cancellazione, inclusi riferimenti delle ricevute e outbox pendenti; poi collaudare export a parti sul volume necessario. Il limite MVP non è stato aumentato.
 5. **B5 e B6:** decisione sul supporto email esterne; lettore di schermo, browser/dispositivi reali e revisione madrelingua.
 6. **D1:** la rimozione delle tabelle residue richiede verifica che siano vuote nell’ambiente da migrare. Non sono state eliminate alla cieca; la pulizia si farà con una migrazione successiva, senza riscrivere lo schema iniziale.
 
 Questi punti restano nel piano: le prove locali non completano le fasi dipendenti da staging o decisioni del titolare.
+
+### Integrazione del 5 dicembre 2026
+
+Il lavoro sopra è stato integrato con main (#1, #2), PR 3 e PR 7 nel branch `claude/project-thread-i9w4kk`. Decisioni applicate: niente lettura automatica del link del menu (rinviata alle API ufficiali di Just Eat, Deliveroo e Glovo), link del menu obbligatorio, suggerimenti dei locali basati solo su dati già salvati, migrazione rinumerata `0003_job_indexes.sql` senza indici duplicati, FAQ della scelta del locale estesa alla modalità Solo amministratore. Verifiche locali dopo l’integrazione: typecheck, 25 test unitari, 13 di integrazione, 33 browser, PWA, build e runtime workerd/D1. Dettagli in [Collaudo locale](COLLAUDO-LOCALE.md).

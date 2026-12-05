@@ -114,8 +114,8 @@ export function venueNameFromLink(link: string): string {
   // glovoapp.com/<a>/<b>/<city>/<slug>/ or …/<city>/stores/<slug>; category pages carry an underscore
   else if (host === 'glovoapp.com') slug = parts[3] === 'stores' ? parts[4] : parts.length === 4 && /^(?!categories$)[^_]+$/.test(parts[3]) ? parts[3] : undefined;
   if (!slug) return '';
-  let words: string[]; try { words = decodeURIComponent(slug).split('-').filter(Boolean); } catch { return ''; }
+  let words: string[]; try { words = decodeURIComponent(slug).split(/[-\s]+/).filter(Boolean); } catch { return ''; }
   // Glovo closes the slug with a three-letter city code (…-mil in /milano/): not part of the name.
   if (host === 'glovoapp.com' && words.length > 1 && words.at(-1)!.length === 3 && parts[2].startsWith(words.at(-1)!)) words.pop();
-  return words.map(w => w[0].toLocaleUpperCase() + w.slice(1)).join(' ');
+  return words.map(w => w[0].toUpperCase() + w.slice(1)).join(' ').slice(0, 160);
 }

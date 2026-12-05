@@ -28,7 +28,7 @@ function visible(){if(!document.hidden&&token.value)loadGroup().catch(()=>{});}
   </div>
  </header>
  <div :class="{'workspace-layout':token}">
-  <aside v-if="token" class="workspace-sidebar"><nav class="side-nav" :aria-label="t('mainNav')"><RouterLink to="/app">{{t('dashboard')}}</RouterLink><RouterLink to="/app/miei-ordini">{{t('mine')}}</RouterLink><RouterLink to="/app/gruppo">{{t('group')}}</RouterLink><RouterLink to="/app/impostazioni">{{t('settings')}}</RouterLink><RouterLink to="/app/guida">{{t('guide')}}</RouterLink></nav></aside>
+  <aside v-if="token" class="workspace-sidebar"><nav class="side-nav" :aria-label="t('mainNav')"><RouterLink to="/app">{{t('dashboard')}}</RouterLink><RouterLink to="/app/miei-ordini">{{t('mine')}}</RouterLink><RouterLink to="/app/gruppo">{{t('group')}}</RouterLink><RouterLink to="/app/impostazioni">{{t('settings')}}</RouterLink><RouterLink to="/app/guida">{{t('guide')}}</RouterLink><label class="side-theme">{{t('theme')}}<select v-model="theme"><option value="system">{{t('system')}}</option><option value="light">{{t('light')}}</option><option value="dark">{{t('dark')}}</option></select></label></nav></aside>
   <main id="content" tabindex="-1"><p v-if="error" class="message error" role="alert">{{error}}<button class="text-button" @click="error=''">{{t('close')}}</button></p><p v-if="notice" class="message success" role="status">{{notice}}</p><p v-if="!online" class="message" role="status">{{t('offlineHelp')}}</p><RouterView/></main>
  </div>
  <footer><RouterLink class="brand small" to="/">It's Friday</RouterLink><span>{{t('forwhom')}}</span><RouterLink to="/privacy">{{t('privacy')}}</RouterLink><RouterLink to="/elimina-account">{{t('deleteAccount')}}</RouterLink></footer>

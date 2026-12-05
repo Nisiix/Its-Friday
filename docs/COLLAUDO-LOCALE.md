@@ -7,9 +7,9 @@ Data: 5 dicembre 2026, dopo l’integrazione di main, PR 3, PR 7 e del lavoro Co
 | Controllo | Esito | Portata |
 | --- | --- | --- |
 | `npm run typecheck` | Superato | Vue/TypeScript e Worker |
-| `npm test` | 25 test superati | Contratti, dominio, sondaggi, backup/ripristino, anteprima prossimo giro e configurazione Android |
-| `npm run test:integration` | 13 test superati | SQLite con adapter D1, HTTP, guardie al commit, ricevute minime e replay, isolamento, suggerimenti locali, indici, storico paginato, ordini personali, import atomico, mock Sheets |
-| `npm run test:e2e` | 33 test superati | Browser Chromium, quattro formati touch, contrasti, testo 200%, recupero bozze e identità sintetiche |
+| `npm test` | 31 test superati (5 dicembre) | Contratti, dominio, sondaggi, backup/ripristino, anteprima prossimo giro e configurazione Android |
+| `npm run test:integration` | 15 test superati (5 dicembre) | SQLite con adapter D1, HTTP, guardie al commit, ricevute minime e replay, isolamento, suggerimenti locali, indici, storico paginato, ordini personali, import atomico, mock Sheets |
+| `npm run test:e2e` | 47 test superati (5 dicembre) | Browser Chromium, menu laterale della landing fino a 1150 px, quattro formati touch, contrasti, testo 200%, recupero bozze e identità sintetiche |
 | `npm run test:pwa` | Superato | Installabilità Chromium, cache del solo aiuto pubblico e recupero dopo offline |
 | `npm run test:media` | Non rieseguito dopo l’integrazione (superato il 4 dicembre) | Player: riproduzione, 45 secondi, 1280×960, lingua/tema e sottotitoli |
 | Build unica/Android | Preflight verificato, compilazione non eseguita | Rifiuta configurazione, JDK/SDK e firma mancanti. Nessun APK/AAB generato |
@@ -20,7 +20,7 @@ Data: 5 dicembre 2026, dopo l’integrazione di main, PR 3, PR 7 e del lavoro Co
 | Configurazione produzione | Non ricontrollata dopo l’integrazione (rifiutata come previsto il 4 dicembre) | Mancano Client ID, origine, UUID D1 e dati privacy reali; il gate impedisce il rilascio incompleto |
 | Tutorial | Non rigenerato dopo l’integrazione (superato il 4 dicembre) | Dieci flussi ricatturati sulla build di allora; video riusati soltanto dopo coincidenza degli hash delle catture, manifest e player verificati |
 
-I trentatré scenari browser coprono landing/privacy/rotta protetta, percorso proposta-richiesta-recensione, permessi del turno, modifica della rotazione durante polling, bozza dopo sessione scaduta, chiusura del sondaggio a pagina aperta, download/import del backup, posizione di Città/menu/profilo, dieci combinazioni lingua/tema a 320 px passaggio dinamico scelta diretta ↔ sondaggio, gruppo senza membri, modalità d’ordine e impostazioni con preferenze a chip. La nuova matrice verifica anche ritorno da Aiuto, bozze separate per account/gruppo, scarto dopo scelta concorrente, risposta o 401 tardivi di una vecchia sessione, cancellazione amministrativa del sondaggio senza autore, suggerimenti dei locali, checklist asincrona e ricerca nelle FAQ.
+Gli scenari browser coprono landing/privacy/rotta protetta, percorso proposta-richiesta-recensione, permessi del turno, modifica della rotazione durante polling, bozza dopo sessione scaduta, chiusura del sondaggio a pagina aperta, download/import del backup, posizione di Città/menu/profilo, dieci combinazioni lingua/tema a 320 px passaggio dinamico scelta diretta ↔ sondaggio, gruppo senza membri, modalità d’ordine e impostazioni con preferenze a chip. La nuova matrice verifica anche ritorno da Aiuto, bozze separate per account/gruppo, scarto dopo scelta concorrente, risposta o 401 tardivi di una vecchia sessione, cancellazione amministrativa del sondaggio senza autore, suggerimenti dei locali, checklist asincrona e ricerca nelle FAQ.
 
 I contrasti dei token di testo e dei bordi sono verificati nei due temi; sono controllati reflow con testo al 200% e ritorno del focus dopo Escape nel dialogo. Non è una certificazione WCAG né una prova con lettore di schermo o zoom reale del browser.
 

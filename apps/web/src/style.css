@@ -131,15 +131,37 @@ summary { min-height: var(--target); padding: 8px 0; font-weight: 600; cursor: p
 
 .avatar-link { display: grid; flex-shrink: 0; border-radius: 50%; }
 .avatar-link img { width: var(--target); height: var(--target); border-radius: 50%; background: var(--soft); object-fit: cover; }
-.login-short { display: none; }
 @media (max-width: 400px) {
   .topbar-tools { gap: 4px; }
   .theme-toggle { width: 56px; padding-inline: 3px; }
   .theme-glyph { width: 28px; height: 28px; padding: 6px; }
   .login-link { padding-inline: 10px; font-size: .85rem; }
-  .login-long { display: none; }
-  .login-short { display: inline; }
 }
+
+/* Signed out: the landing sections. Wide, links in the header; up to 1150px, a side menu with theme, language and login. */
+.public-links { display: flex; gap: 2px; margin-left: 12px; }
+.public-links a { display: inline-flex; align-items: center; min-height: var(--target); padding: 0 12px; border-radius: var(--radius-pill); color: var(--text); font-weight: 600; text-decoration: none; white-space: nowrap; }
+.public-links a:hover { background: var(--tile); }
+.menu-button { flex-shrink: 0; padding: 0; border-color: transparent; background: var(--tile); }
+@media (min-width: 1151px) { .header-narrow { display: none; } }
+@media (max-width: 1150px) { .header-wide { display: none; } }
+.drawer {
+  width: min(340px, 88vw); max-width: none; height: 100dvh; max-height: none; margin: 0 0 0 auto; padding: 0;
+  border: 0; border-radius: var(--radius-tile) 0 0 var(--radius-tile); background: var(--surface); color: var(--text); box-shadow: var(--shadow-pop);
+}
+.drawer::backdrop { background: var(--scrim); }
+html:has(.drawer[open]) { overflow: hidden; }
+.drawer-body { display: flex; flex-direction: column; gap: 8px; min-height: 100%; padding: calc(12px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom)); }
+.drawer-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.drawer-nav { display: grid; gap: 4px; }
+.drawer-link { display: flex; align-items: center; gap: 14px; min-height: var(--target); padding: 4px 12px; border-radius: var(--radius-card); color: var(--text); font-size: 1.05rem; font-weight: 600; text-decoration: none; }
+.drawer-icon { flex-shrink: 0; width: 22px; height: 22px; }
+.drawer-link:hover { background: var(--soft); }
+.drawer-settings { margin-top: 8px; padding: 0 12px; border-top: 1px solid var(--tile); }
+.drawer-select { min-width: 150px; }
+.drawer-login { margin-top: auto; }
+.drawer-legal { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 20px; margin: 4px 0 0; font-size: .875rem; }
+.drawer-legal-link { display: inline-flex; align-items: center; min-height: var(--target); }
 
 /* Menu: one island for every screen. Wide, icon and label side by side; up to 900px, label under the icon. */
 .dock {
@@ -312,17 +334,21 @@ footer span { flex: 1 1 240px; }
 .napkin { position: absolute; right: 2px; bottom: 15px; display: grid; place-items: center; width: 32%; height: 36%; padding: 20px; background: var(--art-cream); color: var(--art-ink); box-shadow: 0 4px 12px var(--shade); font: 500 2.1rem/1 var(--font-display); transform: rotate(12deg); }
 .table-label { position: absolute; bottom: 36px; left: 60px; max-width: 42%; padding: 12px; border-radius: var(--radius-field); background: var(--art-cream); color: var(--art-ink); font-size: .9rem; font-weight: 600; }
 .steps { padding-bottom: 48px; }
-.step-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gap); margin-top: 24px; }
-.step-grid article { padding: var(--tile-pad); border-radius: var(--radius-tile); background: var(--soft); }
-.step-grid article:nth-child(2) { background: var(--mint); }
-.step-grid article:nth-child(3) { background: var(--butter); }
+.card-grid { display: grid; gap: var(--gap); margin-top: 24px; }
+.step-grid { grid-template-columns: repeat(3, 1fr); }
+.mode-grid { grid-template-columns: repeat(2, 1fr); }
+.modes, .landing-faq { padding-bottom: 48px; }
+.landing-faq details { max-width: 75ch; margin: 0; border-bottom: 1px solid var(--tile); }
+.card-grid article { padding: var(--tile-pad); border-radius: var(--radius-tile); background: var(--soft); }
+.card-grid article:nth-child(2) { background: var(--mint); }
+.card-grid article:nth-child(3) { background: var(--butter); }
 .step-number { display: grid; place-items: center; width: var(--target); height: var(--target); margin-bottom: 20px; border-radius: 50%; background: var(--surface); font-weight: 600; }
 .tutorial-section { display: grid; grid-template-columns: 1fr 1.4fr; align-items: center; gap: 48px; }
 @media (max-width: 900px) {
   .hero { grid-template-columns: 1fr; gap: 36px; padding-bottom: 44px; }
   .hero h1 { max-width: 14ch; }
   .lunch-illustration { width: 100%; max-width: 420px; margin: auto; }
-  .step-grid, .tutorial-section { grid-template-columns: 1fr; }
+  .step-grid, .mode-grid, .tutorial-section { grid-template-columns: 1fr; }
   .tutorial-section { gap: 20px; }
 }
 
@@ -413,6 +439,8 @@ footer span { flex: 1 1 240px; }
   /* what opens fades in and rises a little */
   .message, .receipt, .chip, .venue-suggestions, .combobox ul, .language-options, .multi-options, .town-panel, details[open] > :not(summary) { animation: appear var(--fast) ease-out; }
   .modal[open], .modal[open]::backdrop { animation: fade var(--fast) ease-out; }
+  .drawer[open] { animation: slide var(--enter) var(--ease-out); }
+  .drawer[open]::backdrop { animation: fade var(--fast) ease-out; }
   /* controls ease their colours and answer the press */
   button, .button, .dock a, input, select, textarea, .multi-select summary { transition: background-color var(--fast), border-color var(--fast), color var(--fast), box-shadow var(--fast), transform var(--fast); }
   button:active, .button:active { transform: scale(.98); }
@@ -427,5 +455,6 @@ footer span { flex: 1 1 240px; }
   @keyframes fade { from { opacity: 0; } }
   @keyframes turn { from { opacity: 0; transform: rotate(-90deg) scale(.6); } }
   @keyframes sheet { from { transform: translateY(100%); } }
+  @keyframes slide { from { transform: translateX(100%); } }
 }
 @media (max-width: 600px) and (prefers-reduced-motion: no-preference) { .modal[open] { animation: sheet .24s ease-out; } }

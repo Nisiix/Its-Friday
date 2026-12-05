@@ -3,6 +3,7 @@ export const LOCALES = ['it', 'en', 'de', 'fr', 'es'] as const;
 export type Locale = typeof LOCALES[number];
 export type Theme = 'system' | 'light' | 'dark';
 export type RotationMode = 'user' | 'subgroup';
+export type OrderMode = 'random' | 'admin';
 export type TurnStatus = 'waiting' | 'polling' | 'collecting' | 'completed' | 'passed';
 
 export class DomainError extends Error {

@@ -39,3 +39,18 @@ test('voluntary pass works without creator override; stale turn and single assig
 test('changes freeze until next round and excluded assignees are skipped',()=>{const s=state();command(s,'a','configure',{sequence:['c','b','a']},start);command(s,'a','pass',{turnId:current(s)!.id,revision:0},start);assert.equal(current(s)?.assigneeId,'b');command(s,'a','member',{id:'b',active:false},start);assert.equal(current(s)?.assigneeId,'c');command(s,'c','pass',{turnId:current(s)!.id,revision:0},start);assert.equal(current(s)?.assigneeId,'c');});
 test('poll unique winner creates one order even when recovery is late',()=>{const s=state();const p=command(s,'a','poll',{turnId:current(s)!.id,options:[venue,{...venue,name:'Due'},{...venue,name:'Tre'}],voteCutoffAt:'2026-12-07T10:30:00Z',cutoffAt:'2026-12-07T11:00:00Z',mealDate:'2026-12-08'},start) as any;command(s,'b','vote',{pollId:p.id,optionId:p.options[1].id},start+1);advance(s,start+7200000);advance(s,start+7200001);assert.equal(s.orders.length,1);assert.equal(s.orders[0].venue.name,'Due');assert.equal(current(s)?.assigneeId,'b');assert.equal(s.mealRequests.length,0);});
 test('poll tie author chooses among tied leaders; zero vote author chooses any',()=>{const s=state();const p=command(s,'a','poll',{turnId:current(s)!.id,options:[venue,{...venue,name:'Due'},{...venue,name:'Tre'}],voteCutoffAt:'2026-12-07T10:30:00Z',cutoffAt:'2026-12-07T11:00:00Z',mealDate:'2026-12-08'},start) as any;command(s,'a','vote',{pollId:p.id,optionId:p.options[0].id},start);command(s,'b','vote',{pollId:p.id,optionId:p.options[1].id},start);advance(s,start+1800000);assert.equal(p.state,'decision');assert.throws(()=>command(s,'b','resolve',{pollId:p.id,optionId:p.options[0].id},start+1800001),{message:'FORBIDDEN'});assert.throws(()=>command(s,'a','resolve',{pollId:p.id,optionId:p.options[2].id},start+1800001),{message:'INVALID_OPTION'});command(s,'a','resolve',{pollId:p.id,optionId:p.options[1].id},start+1800001);assert.equal(s.orders[0].venue.name,'Due');});
+test('admin order mode: only the creator chooses the venue, others still add meals and reviews',()=>{
+ const s=createState(profile(),'Milano',false,start,'admin');s.members.push({...s.members[0],id:'b',name:'B',role:'admin'});command(s,'a','configure',{start:true},start);
+ assert.equal(current(s)?.assigneeId,'a');assert.equal(view(s,'b',start).canPropose,false);assert.equal(view(s,'a',start).canPass,false);
+ assert.throws(()=>command(s,'b','order',{turnId:current(s)!.id,venue,mealDate:'2026-12-08',cutoffAt:'2026-12-07T11:00:00Z'},start),/FORBIDDEN/);
+ const o=command(s,'a','order',{turnId:current(s)!.id,venue,mealDate:'2026-12-08',cutoffAt:'2026-12-07T11:00:00Z'},start) as any;
+ command(s,'b','meal',{orderId:o.id,itemsText:'Margherita',priceCents:700},start);
+ advance(s,Date.parse('2026-12-07T11:00:01Z'));assert.equal(current(s)?.assigneeId,'a');
+ command(s,'b','review',{orderId:o.id,stars:4,note:'Buona'},Date.parse('2026-12-08T13:00:00Z'));
+ assert.throws(()=>command(s,'b','configure',{orderMode:'random'},start),/FORBIDDEN/);assert.throws(()=>command(s,'a','configure',{orderMode:'boh'},start),/INVALID_INPUT/);
+});
+test('switching to admin mode hands a waiting turn to the creator, and back to the rotation afterwards',()=>{
+ const s=state();publish(s);advance(s,Date.parse('2026-12-07T11:00:01Z'));assert.equal(current(s)?.assigneeId,'b');
+ command(s,'a','configure',{orderMode:'admin'},start);assert.equal(current(s)?.assigneeId,'a');assert.deepEqual(s.group.sequence,['a','b','c']);
+ command(s,'a','configure',{orderMode:'random'},start);publish(s);advance(s,Date.parse('2026-12-07T11:00:01Z'));assert.equal(current(s)?.assigneeId,'a');
+});

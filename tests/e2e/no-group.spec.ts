@@ -18,3 +18,12 @@ test('without a group, menu sections show one empty state and only Gruppo asks t
   await nav.getByRole('link',{name:'Dashboard',exact:true}).click();
   await expect(page.locator('.empty-group')).toHaveCount(0);
 });
+test('a group created in admin-only mode keeps that mode in the group settings',async({page})=>{
+  await login(page,'c');await page.goto('/#/app/gruppo');
+  await page.getByLabel('Nome del gruppo',{exact:true}).fill('Sede Bari');
+  await page.getByRole('radio',{name:/^Solo amministratore/}).check();
+  await page.getByRole('button',{name:'Crea gruppo',exact:true}).click();
+  await expect(page.locator('.page-heading')).toContainText('Sede Bari');
+  await expect(page.getByRole('radio',{name:/^Solo amministratore/})).toBeChecked();
+  await expect(page.getByLabel('Rotazione',{exact:true})).toHaveCount(0);
+});

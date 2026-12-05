@@ -1,4 +1,5 @@
 import { ENTITY_KEYS, type EntityKey, type Group, type GroupState, type Identity, type Profile } from '../../../packages/contracts/src/models.ts';
+import type { OrderMode } from '../../../packages/contracts/src/index.ts';
 import { advance, createState, fail, id, iso, member } from './domain.ts';
 
 export const SQL_NOW = "(CAST(strftime('%s','now') AS INTEGER)*1000+CAST(substr(strftime('%f','now'),4,3) AS INTEGER))";
@@ -21,10 +22,10 @@ export class Repository {
     await this.db.prepare('UPDATE profiles SET body=json_patch(body,?) WHERE id=?').bind(json(patch),uid).run();return JSON.parse((await this.db.prepare('SELECT body FROM profiles WHERE id=?').bind(uid).first<{body:string}>())!.body);
   }
   async listGroups(uid: string): Promise<Group[]> { const rows = await this.db.prepare('SELECT g.body,g.revision FROM groups g JOIN members m ON m.group_id=g.id WHERE m.id=? AND m.active=1 ORDER BY json_extract(g.body,\'$.name\')').bind(uid).all<{body:string;revision:number}>(); return rows.results.map(r => ({...JSON.parse(r.body),revision:r.revision})); }
-  async create(profile: Profile, name: string, allow: boolean, key: string): Promise<GroupState> {
-    const hash=await digest(canonical({name:name.trim(),allow})),gid = await digest(`${profile.id}:create:${key}`), existing = await this.db.prepare('SELECT id FROM groups WHERE id=?').bind(gid).first();
+  async create(profile: Profile, name: string, allow: boolean, key: string, mode: OrderMode = 'random'): Promise<GroupState> {
+    const hash=await digest(canonical({name:name.trim(),allow,mode})),gid = await digest(`${profile.id}:create:${key}`), existing = await this.db.prepare('SELECT id FROM groups WHERE id=?').bind(gid).first();
     if (existing) { const state=await this.load(gid,profile.id);await this.receipt(gid,profile.id,'create',key,hash);return state; }
-    const s = createState(profile,name,allow,await this.now()); s.group.id=gid;
+    const s = createState(profile,name,allow,await this.now(),mode); s.group.id=gid;
     await this.db.batch([this.db.prepare('INSERT INTO groups(id,revision,body) VALUES(?,0,?)').bind(gid,json(s.group)), this.db.prepare('INSERT INTO members(id,group_id,body) VALUES(?,?,?)').bind(profile.id,gid,json(s.members[0])),this.db.prepare('INSERT INTO command_receipts(group_id,actor_id,action,key,hash,result,created_at) VALUES(?,?,?,?,?,?,?)').bind(gid,profile.id,'create',key,hash,json({groupId:gid}),s.group.createdAt)]); return s;
   }
   // orderIds undefined: full aggregate (writes). Otherwise a read slice: current turn/round/poll/order plus the listed orders, enough for view(), orderDetail() and an advance() that changes nothing.

@@ -1,11 +1,14 @@
 <script setup lang="ts">
-import {onMounted,onUnmounted,ref,nextTick} from 'vue';import {t} from '../i18n.ts';import {profile,api,notice,run,busy} from '../state.ts';import {useTownSearch,nearbyTowns,type Town} from '../towns.ts';
+import {onMounted,onUnmounted,ref,nextTick,watch} from 'vue';import {t} from '../i18n.ts';import {profile,api,notice,run,busy} from '../state.ts';import {useTownSearch,nearbyTowns,townPickerRequests,type Town} from '../towns.ts';
 const open=ref(false),picker=ref<HTMLElement>(),trigger=ref<HTMLButtonElement>(),input=ref<HTMLInputElement>(),status=ref(''),nearby=ref<Town[]>([]);
 // A position can answer after the panel was closed or asked again: only the latest request may write.
 let locateSequence=0;
 const {search,results,index,find,keyboard}=useTownSearch(()=>'town-pref',town=>save(town.code));
-function close(focus=false){locateSequence++;open.value=false;results.value=[];status.value='';nearby.value=[];if(focus)trigger.value?.focus();}
+// Opened from a form, focus goes back to the button that asked for it instead of the header.
+let returnTo:HTMLElement|undefined;
+function close(focus=false){locateSequence++;open.value=false;results.value=[];status.value='';nearby.value=[];const back=returnTo?.isConnected?returnTo:trigger.value;returnTo=undefined;if(focus)back?.focus();}
 async function toggle(){if(open.value)return close();open.value=true;search.value='';await nextTick();input.value?.focus();}
+watch(townPickerRequests,()=>{if(open.value)return;const from=document.activeElement;returnTo=from instanceof HTMLElement&&from!==document.body?from:undefined;toggle();});
 async function save(code:string){if(busy.value)return;await run(async()=>{profile.value=await api('/me/profile','PATCH',{municipalityCode:code});});const name=profile.value?.municipalityName;close(true);if(code&&profile.value?.municipalityCode===code&&name)notice.value=t('townSaved',{name});}
 function locate(){
  const sequence=++locateSequence,current=()=>sequence===locateSequence,fail=(key:string)=>{if(current()){nearby.value=[];status.value=t(key);}};

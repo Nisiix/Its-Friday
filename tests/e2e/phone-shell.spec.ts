@@ -11,7 +11,7 @@ test('phone: bottom bar has aligned 44px targets in five languages and marks the
 test('phone: an invalid field is scrolled between the fixed header and the bottom bar',async({page})=>{
   await page.setViewportSize({width:320,height:740});await login(page,'c');
   await page.evaluate(()=>scrollTo(0,document.documentElement.scrollHeight));await page.getByRole('button',{name:'Registra il pranzo',exact:true}).click();
-  const field=page.getByRole('combobox',{name:'Comune',exact:true});await expect(field).toBeFocused();
+  const field=page.getByLabel('Link del menu',{exact:true});await expect(field).toBeFocused();
   await expect.poll(async()=>{const b=await bars(page),r=(await field.boundingBox())!;return r.y>=b.top&&r.y+r.height<=b.bottom;}).toBeTruthy();
 });
 test('phone: before login the side menu holds the sections, theme, language and login',async({page})=>{

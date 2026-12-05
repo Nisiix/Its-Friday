@@ -2,7 +2,8 @@ import{test,expect}from'@playwright/test';import{login}from'./helpers.ts';
 test.beforeEach(async({request})=>{await request.post('http://127.0.0.1:8787/__fixture/reset');await request.post('http://127.0.0.1:8787/__fixture/prepare');});
 test('without a group, menu sections show one empty state and only Gruppo asks to create it',async({page})=>{
   await login(page,'c');const nav=page.locator('.side-nav');
-  for(const name of ['Dashboard','I miei ordini','Impostazioni']){
+  await page.getByRole('button',{name:/^Come capo di un collettivo/}).click();await expect(page).toHaveURL(/#\/app\/gruppo$/);
+  for(const name of ['Dashboard','Impostazioni']){
     await nav.getByRole('link',{name,exact:true}).click();
     await expect(page.locator('.empty-group')).toContainText('Questa sezione si attiva quando fai parte di un gruppo.');
     await expect(page.getByLabel('Nome del gruppo',{exact:true})).toHaveCount(0);
@@ -26,4 +27,12 @@ test('a group created in admin-only mode keeps that mode in the group settings',
   await expect(page.locator('.page-heading')).toContainText('Sede Bari');
   await expect(page.getByRole('radio',{name:/^Solo amministratore/})).toBeChecked();
   await expect(page.getByLabel('Rotazione',{exact:true})).toHaveCount(0);
+});
+test('a new user who chooses individual logs a private order and finds it in the summary with its total',async({page})=>{
+  await login(page,'c');await page.getByRole('button',{name:/^Come individuo singolo/}).click();
+  await page.getByRole('combobox',{name:'Comune',exact:true}).fill('Roma');await page.getByRole('option',{name:/^Roma \(RM\)/}).click();
+  await page.getByLabel('Da dove · link del menu',{exact:true}).fill('https://www.justeat.it/restaurants-prova/menu');await page.getByLabel('Nome del locale',{exact:true}).fill('Trattoria privata');
+  await page.getByLabel('Cosa ho preso',{exact:true}).fill('Carbonara');await page.getByLabel('Prezzo (€)',{exact:true}).fill('12,50');await page.getByRole('button',{name:'Salva',exact:true}).click();
+  await expect(page).toHaveURL(/#\/app\/miei-ordini$/);await expect(page.getByText('Trattoria privata')).toBeVisible();await expect(page.locator('.summary-total')).toContainText('12,50');
+  await page.locator('.summary select').selectOption('year');await page.getByLabel('Anno',{exact:true}).fill('2020');await expect(page.getByText('Trattoria privata')).toHaveCount(0);
 });

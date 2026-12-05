@@ -7,6 +7,7 @@ import { identity as googleIdentity, limited, verifyLoginNonce } from './auth.ts
 import { beginVerification, connection, link, syncOne } from './sheets.ts';
 import municipalities from '../../../packages/comuni/comuni.json' with {type:'json'};
 import {BACKUP_MAX_BYTES,exportBackup,importBackup} from './backup.ts';
+import {addPersonal,deletePersonal,summary,validatePersonal} from './personal.ts';
 
 const communes=new Map(municipalities.items.map(c=>[c.code,c]));
 const json=(value:unknown,status=200)=>Response.json(value,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
@@ -49,6 +50,8 @@ export function createHandler(verify:typeof googleIdentity=googleIdentity,clockS
       await limited(env,`api:${uid}`,180);
       if(path==='/v1/session/google'&&request.method==='POST'){if(verify===googleIdentity)await verifyLoginNonce(request,env,p.nonce);const updated=await repo.updateProfile(uid,{avatarUrl:auth.picture??'',name:auth.name});return json({profile:updated,groups:await repo.listGroups(uid)});}
       if(path==='/v1/me')return json({profile,groups:await repo.listGroups(uid)});
+      if(path==='/v1/me/orders'){if(request.method==='GET')return json(await summary(env.DB,uid,url.searchParams));if(request.method==='POST')return json(await addPersonal(env.DB,uid,key(request),validatePersonal(p,communes)),201);}
+      const personal=path.match(/^\/v1\/me\/orders\/([^/]+)$/);if(personal&&request.method==='DELETE'){await deletePersonal(env.DB,uid,personal[1]);return json({ok:true});}
       if(path==='/v1/me/profile'){
         if(request.method==='GET')return json(profile);
         if(request.method==='PATCH'){
@@ -101,7 +104,7 @@ export function createHandler(verify:typeof googleIdentity=googleIdentity,clockS
       const poll=tail.match(/^\/polls\/([^/]+)(?:\/(votes|resolve))?$/);if(poll){payload.pollId=poll[1];if(request.method==='DELETE')action='cancelPoll';if(request.method==='POST')action=poll[2]==='votes'?'vote':poll[2]==='resolve'?'resolve':'';}
       if(!action)fail('NOT_FOUND',404);
       const replay=await repo.receipt(gid,uid,action,operationKey,await digest(canonical(p)));if(replay!==undefined)return json(replay,['order','meal','review','poll'].includes(action)?201:200);
-      const venue=async(raw:unknown)=>{const v=raw as Record<string,unknown>;if(!v||typeof v!=='object')fail('INVALID_INPUT');const c=communes.get(String(v.municipalityCode));if(!c)fail('INVALID_MUNICIPALITY');const u=safeUrl(v.menuUrl);const previous=v.reuseVenueId?s.venues.find(x=>x.id===v.reuseVenueId&&x.municipalityCode===c!.code&&x.menuUrl===u):undefined;if(v.reuseVenueId&&!previous)fail('INVALID_VENUE');const merged={...previous};if(merged.city&&normalizeSearch(merged.city)!==normalizeSearch(c!.name)&&v.branchVerified!==true)fail('BRANCH_CONFIRMATION_REQUIRED');return {...merged,name:text(v.name,160),menuUrl:u,municipalityCode:c!.code,municipalityName:c!.name,reuseVenueId:previous?.id};};
+      const venue=async(raw:unknown)=>{const v=raw as Record<string,unknown>;if(!v||typeof v!=='object')fail('INVALID_INPUT');const c=communes.get(String(v.municipalityCode));if(!c)fail('INVALID_MUNICIPALITY');const u=safeUrl(v.menuUrl);if(!u)fail('MENU_LINK_REQUIRED');const previous=v.reuseVenueId?s.venues.find(x=>x.id===v.reuseVenueId&&x.municipalityCode===c!.code&&x.menuUrl===u):undefined;if(v.reuseVenueId&&!previous)fail('INVALID_VENUE');const merged={...previous};if(merged.city&&normalizeSearch(merged.city)!==normalizeSearch(c!.name)&&v.branchVerified!==true)fail('BRANCH_CONFIRMATION_REQUIRED');return {...merged,name:text(v.name,160),menuUrl:u,municipalityCode:c!.code,municipalityName:c!.name,reuseVenueId:previous?.id};};
       if(action==='order')payload.venue=await venue(p.venue);
       if(action==='poll'){if(!Array.isArray(p.options)||p.options.length<2||p.options.length>3)fail('POLL_OPTIONS_REQUIRED');payload.options=await Promise.all((p.options as unknown[]).map(venue));}
       const result=await repo.mutate(gid,uid,action,operationKey,p,(s,n)=>command(s,uid,action,payload,n),s=>commandDeadline(s,action,payload));

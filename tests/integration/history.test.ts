@@ -7,7 +7,7 @@ test('read slice serves current state; history pages are cursor-stable and load 
   const g=await (await send('/groups','POST',{name:'Test'})).json() as any;assert.equal((await send(`/groups/${g.id}`,'PATCH',{start:true})).status,200);
   for(const day of ['01','02','03']){
     const v=await (await send(`/groups/${g.id}`)).json() as any;assert.equal(v.orders,undefined);
-    const made=await send(`/groups/${g.id}/turns/${v.turn.id}/orders`,'POST',{venue:{name:`Locale ${day}`,municipalityCode:'058091'},mealDate:`2026-12-${day}`,cutoffAt:`2026-12-${day}T10:00:00Z`});assert.equal(made.status,201,await made.clone().text());
+    const made=await send(`/groups/${g.id}/turns/${v.turn.id}/orders`,'POST',{venue:{name:`Locale ${day}`,municipalityCode:'058091',menuUrl:`https://www.justeat.it/restaurants-locale-${day}/menu`},mealDate:`2026-12-${day}`,cutoffAt:`2026-12-${day}T10:00:00Z`});assert.equal(made.status,201,await made.clone().text());
     const open=await (await send(`/groups/${g.id}`)).json() as any;assert.equal(open.currentOrder.venue.name,`Locale ${day}`);assert.deepEqual(open.progress,{orders:true,mealRequest:false,review:false});
     clock+=86400000;
   }

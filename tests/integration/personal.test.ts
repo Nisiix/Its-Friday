@@ -36,3 +36,12 @@ test('personal orders are private, idempotent, filtered by date and summed with 
   // A withdrawn group order leaves everyone's summary.
   assert.equal((await send(`/groups/${g.id}/orders/${o.id}`,'DELETE')).status,200);assert.deepEqual(await mineB(),[]);
 });
+test('profile keeps a town preference: valid code saved with its name, unknown code refused, empty removes it',async()=>{
+  const {db}=database(),env={DB:db,APP_ENV:'local',APP_ORIGIN:'http://local.test',GOOGLE_CLIENT_ID:'test',PREVIEW_SIGNING_KEY:'test-secret',ASSETS:{fetch:async()=>new Response('asset')}} as any;
+  const handle=createHandler(async()=>identity,()=>String(Date.parse('2026-12-04T08:00:00Z')));
+  const send=async(data:unknown)=>handle(new Request('http://local.test/v1/me/profile',{method:'PATCH',headers:{Authorization:'Bearer a','Idempotency-Key':crypto.randomUUID(),'Content-Type':'application/json'},body:JSON.stringify(data)}),env,{waitUntil:()=>{}});
+  const saved=await send({municipalityCode:'058091'});assert.equal(saved.status,200);const profile=await saved.json() as any;assert.equal(profile.municipalityCode,'058091');assert.equal(profile.municipalityName,'Roma');
+  assert.equal((await send({municipalityCode:'999999'})).status,422);
+  assert.equal(((await (await send({theme:'dark'})).json()) as any).municipalityName,'Roma');
+  const removed=await (await send({municipalityCode:''})).json() as any;assert.equal(removed.municipalityCode,'');assert.equal(removed.municipalityName,'');
+});

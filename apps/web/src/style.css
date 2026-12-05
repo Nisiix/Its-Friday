@@ -82,7 +82,7 @@ html{scroll-padding-top:calc(112px + env(safe-area-inset-top));scroll-padding-bo
 .theme-thumb{position:absolute;top:3px;left:3px;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--surface);color:var(--text);box-shadow:0 1px 3px #0003}
 .theme-toggle[aria-checked=true] .theme-thumb{transform:translateX(28px)}.theme-toggle .theme-glyph{width:16px;height:16px}
 .theme-toggle.phone-only{display:none}
-.side-theme{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.side-theme{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}.town-nearby{display:grid;gap:8px}
 /* Town preference */
 .town-picker{position:relative;flex-shrink:0}
 .town-trigger{display:inline-flex;align-items:center;gap:6px;min-height:44px;max-width:220px;padding:10px 12px;font-weight:600}.town-trigger svg{flex-shrink:0}.town-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -92,7 +92,7 @@ html{scroll-padding-top:calc(112px + env(safe-area-inset-top));scroll-padding-bo
 @media(max-width:400px){.theme-toggle{width:56px}.theme-toggle[aria-checked=true] .theme-thumb{transform:translateX(20px)}}
 @media(prefers-reduced-motion:no-preference){.theme-thumb{transition:transform .22s cubic-bezier(.3,1.4,.6,1)}.town-panel{animation:appear .18s ease-out}}
 @media(max-width:360px){.topbar:not(:has(.login-link)){padding-left:12px;padding-right:12px;gap:4px}.topbar:not(:has(.login-link)) .brand{font-size:1.15rem}.topbar:not(:has(.login-link)) .header-preferences{gap:4px}.theme-toggle{width:52px}.theme-toggle[aria-checked=true] .theme-thumb{transform:translateX(16px)}.town-trigger,.language-trigger{padding:10px 8px}}
-#app>header{width:100%}.side-theme span{white-space:nowrap}
+#app>header{width:100%}
 /* Motion: short, eased, only where it explains a change; off with reduced motion */
 @media(prefers-reduced-motion:no-preference){
 main>:not(.message){animation:rise .32s cubic-bezier(.2,.8,.2,1) backwards}
